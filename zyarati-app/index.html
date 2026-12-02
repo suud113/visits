@@ -575,6 +575,7 @@ async function shareModem(k, kd, btn){
     const v = pk && await IDB.get(pk).catch(()=>null);
     if (!v) continue;
     let b = v.blob;
+    if (fix && !files.length){ try { b = await composeFix(v.blob, head, note); } catch(e){ console.warn(e); } }
     files.push(new File([b], `${nm}-${f}.jpg`, {type:"image/jpeg"}));
   }
   if (!files.length && !fix) return toast("الصور غير موجودة على هذا الهاتف");
@@ -1114,39 +1115,23 @@ function openQuick(){
   };
   inp.oninput = draw;
   setTimeout(() => inp.focus(), 250);
-  // the phone's recogniser stops at the first short pause, so it is restarted until the button is pressed again (or two silent rounds)
-  let rec = null, on = false, base = "", quiet = 0;
-  const micBtn = () => $("#qMic");
-  const micOff = () => { on = false; if (rec) try { rec.abort(); } catch(e){} rec = null; const b = micBtn(); if (b){ b.classList.remove("rec"); b.innerHTML = `${ic("mic")} اضغط واحكي`; } };
-  const listen = () => {
-    if (!on) return;
-    base = inp.value.trim();
-    const r = new SR(); rec = r; r.lang = "ar-JO"; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;   // continuous mode repeats words on Android
-    let heard = false;
-    r.onresult = e => { let t = ""; for (const x of e.results) t += x[0].transcript + " "; t = t.replace(/\s+/g, " ").trim(); if (t){ heard = true; quiet = 0; } inp.value = (base ? base + " " : "") + t; draw(); };
-    r.onerror = e => {
-      if (e.error === "no-speech" || e.error === "aborted") return;
-      micOff();
-      toast(e.error === "not-allowed" ? "اسمح للتطبيق باستعمال المايك" : e.error === "network" ? "التعرّف على الصوت بدّه إنترنت — استعمل مايك الكيبورد" : "تعذّر التعرّف على الصوت");
-    };
-    r.onend = () => {
-      if (rec !== r || !on) return;
-      if (!heard && ++quiet >= 2){ micOff(); if (!inp.value.trim()) toast("ما سمعت إشي — جرّب كمان مرة"); return; }
-      setTimeout(listen, 150);
-    };
-    try { r.start(); } catch(e){ micOff(); toast("تعذّر تشغيل المايك"); }
-  };
-  $("#closeSh").onclick = () => { micOff(); closeSheet(); };
+  $("#closeSh").onclick = () => { if (rec) try { rec.abort(); } catch(e){} closeSheet(); };
+  let rec = null;
   if (SR) $("#qMic").onclick = () => {
-    if (on){ micOff(); return; }
-    on = true; quiet = 0;
-    const b = micBtn(); b.classList.add("rec"); b.innerHTML = `${ic("mic")} عم بسمعك… احكي براحتك، واضغط لما تخلص`;
-    listen();
+    const b = $("#qMic");
+    if (rec){ try { rec.stop(); } catch(e){} return; }
+    rec = new SR(); rec.lang = "ar-JO"; rec.interimResults = true; rec.continuous = false;
+    const base = inp.value.trim();
+    b.classList.add("rec"); b.innerHTML = `${ic("mic")} عم بسمعك… اضغط لتوقف`;
+    rec.onresult = e => { let t = ""; for (const r of e.results) t += r[0].transcript; inp.value = (base ? base + " " : "") + t.trim(); draw(); };
+    rec.onerror = e => toast(e.error === "not-allowed" ? "اسمح للتطبيق باستعمال المايك" : e.error === "network" ? "التعرّف على الصوت بدّه إنترنت — استعمل مايك الكيبورد" : e.error === "no-speech" ? "ما سمعت إشي — جرّب كمان مرة" : "تعذّر التعرّف على الصوت");
+    rec.onend = () => { rec = null; b.classList.remove("rec"); b.innerHTML = `${ic("mic")} اضغط واحكي`; };
+    try { rec.start(); } catch(e){ rec = null; toast("تعذّر تشغيل المايك"); }
   };
   $("#qGo").onclick = () => {
     const q = quickParse(inp.value);
     if (!q.said) return toast("احكي أو اكتب الزيارة أول");
-    micOff();
+    if (rec) try { rec.abort(); } catch(e){}
     const stop = quickStop(q);
     if (stop) openSheet(stop.id, false, q); else openSheet(null, true, q);
     const cam = $("#camBtn"); if (cam) cam.click();   // straight to the camera (same tap)
@@ -1792,7 +1777,7 @@ function checkAccount(){
     toast("حسابك موقوف — التطبيق لم يعد متاحاً على هذا الهاتف");
   }).catch(() => {});
 }
-const APP_VERSION = 55;
+const APP_VERSION = 53;
 if ("serviceWorker" in navigator){
   const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded){ reloaded = true; location.reload(); } });
