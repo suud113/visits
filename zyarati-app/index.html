@@ -189,6 +189,15 @@ textarea{width:100%;min-height:78px;box-sizing:border-box;border:1px solid var(-
 .msrow:first-child{border-top:0}
 .msinfo b{display:block;font-size:15px}
 .msinfo span{font-size:12.5px;color:var(--muted)}
+.quickb{border-style:dashed}
+.qin{min-height:96px;font-size:16px}
+#qMic.rec{background:var(--danger);color:#fff;border-color:var(--danger)}
+.qprev{display:flex;flex-direction:column;gap:6px;margin:4px 0}
+.qr{display:flex;gap:10px;align-items:baseline;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:13.5px}
+.qr>span{color:var(--muted);min-width:78px;flex:none}.qr b{font-weight:600;line-height:1.6}.qr small{color:var(--muted);font-weight:400}
+.qr.bad b{color:var(--muted);font-weight:400}
+.qbanner{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--gold-soft);border:1px solid var(--gold-line);color:var(--ink);font-size:13px;line-height:1.7;margin-bottom:6px}
+.qbanner .ic{flex:none;margin-top:3px}.qmiss{display:block;color:var(--warn);font-weight:600}
 .cshare{padding:0 16px 12px;display:flex;flex-direction:column;gap:8px}.cshare .btn{width:100%;justify-content:center}
 .cshint{margin:6px 2px 0;font-size:12px;line-height:1.6;color:var(--muted);text-align:center}
 .msinfo .msnote{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:3px;font-size:12px;line-height:1.5;color:var(--ink-2,var(--muted))}
@@ -322,7 +331,7 @@ details summary{list-style:revert}
 const STORE = "visits.data.v1", RES = "visits.results.v1", HIDE = "visits.hide.v1", SHOWLOG = "visits.showlogged.v1";
 const WORKS = ["معالجة اتصال","تركيب مودم","جلب قراءة","توزيع فواتير"];
 const NOTES = ["تم برمجة العداد مرتبط بالزمن ومعالجة الاتصال","تم برمجة العداد مرتبط بالزمن ويوجد ضعف شبكة","تم برمجة العداد مرتبط بالزمن , تم اجراء اللازم ولم يتصل","تم برمجة العداد مرتبط بالزمن و وجد العداد متصل","وجد العداد مبدل ومتصل , تم برمجة العداد مرتبط بالزمن عن بعد","وجد العداد مبدل ومتصل , تم برمجة العداد مرتبط بالزمن"];
-const ICONS = {"gear":"<path d='M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915' /><circle cx='12' cy='12' r='3' />","import":"<path d='M12 15V3' /><path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' /><path d='m7 10 5 5 5-5' />","trash":"<path d='M10 11v6' /><path d='M14 11v6' /><path d='M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6' /><path d='M3 6h18' /><path d='M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2' />","cloud":"<path d='M12 13v8' /><path d='M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242' /><path d='m8 17 4-4 4 4' />","plus":"<path d='M5 12h14' /><path d='M12 5v14' />","excel":"<path d='M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z' /><path d='M14 2v5a1 1 0 0 0 1 1h5' /><path d='M8 13h2' /><path d='M14 13h2' /><path d='M8 17h2' /><path d='M14 17h2' />","edit":"<path d='M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z' /><path d='m15 5 4 4' />","camera":"<path d='M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z' /><circle cx='12' cy='13' r='3' />","image":"<rect width='18' height='18' x='3' y='3' rx='2' ry='2' /><circle cx='9' cy='9' r='2' /><path d='m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21' />","share":"<circle cx='18' cy='5' r='3' /><circle cx='6' cy='12' r='3' /><circle cx='18' cy='19' r='3' /><line x1='8.59' x2='15.42' y1='13.51' y2='17.49' /><line x1='15.41' x2='8.59' y1='6.51' y2='10.49' />","select":"<path d='M21 10.656V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.344' /><path d='m9 11 3 3L22 4' />","phone":"<path d='M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384' />","wa":"<path d='M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719' />","copy":"<rect width='14' height='14' x='8' y='8' rx='2' ry='2' /><path d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2' />","check":"<path d='M20 6 9 17l-5-5' />","nav":"<polygon points='3 11 22 2 13 21 11 13 3 11' />","map":"<path d='M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z' /><path d='M15 5.764v15' /><path d='M9 3.236v15' />","users":"<path d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2' /><path d='M16 3.128a4 4 0 0 1 0 7.744' /><path d='M22 21v-2a4 4 0 0 0-3-3.87' /><circle cx='9' cy='7' r='4' />","install":"<rect width='14' height='20' x='5' y='2' rx='2' ry='2' /><path d='M12 18h.01' />","link":"<path d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71' /><path d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71' />","alert":"<path d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3' /><path d='M12 9v4' /><path d='M12 17h.01' />","download":"<path d='M12 15V3' /><path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' /><path d='m7 10 5 5 5-5' />","pin":"<path d='M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0' /><circle cx='12' cy='10' r='3' />"};
+const ICONS = {"gear":"<path d='M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915' /><circle cx='12' cy='12' r='3' />","import":"<path d='M12 15V3' /><path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' /><path d='m7 10 5 5 5-5' />","trash":"<path d='M10 11v6' /><path d='M14 11v6' /><path d='M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6' /><path d='M3 6h18' /><path d='M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2' />","cloud":"<path d='M12 13v8' /><path d='M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242' /><path d='m8 17 4-4 4 4' />","plus":"<path d='M5 12h14' /><path d='M12 5v14' />","excel":"<path d='M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z' /><path d='M14 2v5a1 1 0 0 0 1 1h5' /><path d='M8 13h2' /><path d='M14 13h2' /><path d='M8 17h2' /><path d='M14 17h2' />","edit":"<path d='M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z' /><path d='m15 5 4 4' />","camera":"<path d='M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z' /><circle cx='12' cy='13' r='3' />","image":"<rect width='18' height='18' x='3' y='3' rx='2' ry='2' /><circle cx='9' cy='9' r='2' /><path d='m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21' />","share":"<circle cx='18' cy='5' r='3' /><circle cx='6' cy='12' r='3' /><circle cx='18' cy='19' r='3' /><line x1='8.59' x2='15.42' y1='13.51' y2='17.49' /><line x1='15.41' x2='8.59' y1='6.51' y2='10.49' />","select":"<path d='M21 10.656V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.344' /><path d='m9 11 3 3L22 4' />","phone":"<path d='M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384' />","wa":"<path d='M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719' />","copy":"<rect width='14' height='14' x='8' y='8' rx='2' ry='2' /><path d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2' />","check":"<path d='M20 6 9 17l-5-5' />","nav":"<polygon points='3 11 22 2 13 21 11 13 3 11' />","map":"<path d='M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z' /><path d='M15 5.764v15' /><path d='M9 3.236v15' />","users":"<path d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2' /><path d='M16 3.128a4 4 0 0 1 0 7.744' /><path d='M22 21v-2a4 4 0 0 0-3-3.87' /><circle cx='9' cy='7' r='4' />","install":"<rect width='14' height='20' x='5' y='2' rx='2' ry='2' /><path d='M12 18h.01' />","link":"<path d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71' /><path d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71' />","alert":"<path d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3' /><path d='M12 9v4' /><path d='M12 17h.01' />","download":"<path d='M12 15V3' /><path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' /><path d='m7 10 5 5 5-5' />","mic":"<path d='M12 19v3' /><path d='M19 10v2a7 7 0 0 1-14 0v-2' /><rect x='9' y='2' width='6' height='13' rx='3' />","zap":"<path d='M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z' />","pin":"<path d='M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0' /><circle cx='12' cy='10' r='3' />"};
 const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 const $ = s => document.querySelector(s);
 const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -937,6 +946,7 @@ function render(){
         ${noC?`<span class="stat"><b class="num">${noC}</b>بدون إحداثيات</span>`:""}
       </div>
       <div class="progress"><i style="width:${S.length?n/S.length*100:0}%"></i></div>
+      <button class="btn big quickb" id="quickBtnV" type="button">${ic("zap")} إدخال سريع (احكي أو اكتب الزيارة)</button>
       ${postBtnHtml("postBtnV")}
       <div class="routes">${routes.map((r,k)=>`<a class="btn primary big" href="${r.url}" target="_blank" rel="noopener">${ic("map")} ${routes.length>1?`المسار (${r.from}–${r.to}) على الخريطة`:"افتح المسار كاملاً على الخريطة"}</a>`).join("")}</div>
       ${al.length?`<section class="alerts"><h2>تنبيهات</h2><ul>${al.map(a=>`<li><span>${a}</span></li>`).join("")}</ul></section>`:""}
@@ -951,7 +961,7 @@ function render(){
     </div>`;
   $("#app").classList.toggle("hide-done", get(HIDE,false));
   $("#hideDone").onchange = e => { put(HIDE, e.target.checked); $("#app").classList.toggle("hide-done", e.target.checked); };
-  $("#locBtn").onclick = sortByLocation; wirePost("postBtnV");
+  $("#locBtn").onclick = sortByLocation; wirePost("postBtnV"); $("#quickBtnV").onclick = openQuick;
   main.querySelectorAll("[data-del]").forEach(b => b.onclick = () => confirmTap(b, () => deleteMany([b.dataset.del]), "هل أنت متأكد؟"));
   $("#selBtn").onclick = () => { selMode = !selMode; sel.clear(); render(); };
   wireSel(get(HIDE,false) ? S.filter(s => !done[s.id]) : S);
@@ -1015,19 +1025,159 @@ function townButtons(box, get, set){
     <button type="button" class="tb num-b${nm ? "" : " empty"}" data-tm="num"><span>رقم البلدة</span><b>${nm ? pad3(n) : "---"}</b></button>`;
   box.querySelectorAll("[data-tm]").forEach(b => b.onclick = () => pickTown(b.dataset.tm, get(), v => { set(v); townButtons(box, get, set); }));
 }
-function openSheet(id, isNew){
+// ---------- quick entry («إدخال سريع»): one spoken or typed line → a filled visit form ----------
+// e.g. "353 الخريبة تم استبدال المودم ومعالجة الاتصال" → subscriber 353, town الخريبه, connection fix by modem replacement, the note
+const QN = t => normAr(String(t || "").toLowerCase());
+// names people say that differ from the company list
+const TOWN_ALIAS = [[60, "مخيم الشهيد عزمي المفتي"], [60, "مخيم عزمي المفتي"], [60, "الشهيد عزمي المفتي"], [60, "مخيم الشهيد"], [60, "عزمي المفتي"], [69, "ابو اللوقس"], [193, "ابو القين"], [229, "ابسر ابو علي"]];
+const dropAl = k => k.replace(/^ال/, "");
+const QKEYS = [...TOWN_KEY.map(t => [t[0], t[3]]), ...TOWN_ALIAS.map(([n, a]) => [n, normAr(a).replace(/ /g, "")])].map(([n, k]) => [n, k, dropAl(k)]);
+function findTown(words){   // longest run of words (1–5) that is a town name, with or without «ال»; a و/ب/ف/ل may be stuck to it
+  for (let len = Math.min(5, words.length); len >= 1; len--)
+    for (let i = 0; i + len <= words.length; i++){
+      const raw = words.slice(i, i + len).map(w => w.n).join("");
+      if (/\d/.test(raw)) continue;
+      for (const q of [raw, raw.replace(/^(و|ب|ف|ل)(?=...)/, "")]){
+        const hit = QKEYS.find(t => t[1] === q) || (q.length >= 3 ? QKEYS.find(t => t[2] === dropAl(q)) : null);
+        if (hit) return {n: hit[0], from: i, to: i + len};
+      }
+    }
+  return null;
+}
+function quickParse(text){
+  const out = {sub: "", town: 0, work: "", chk: {}, note: "", said: String(text || "").trim(), warn: []};
+  const words = out.said.split(/\s+/).filter(Boolean).map(w => ({w, n: QN(w).replace(/[،,.:؛\-–]+$/,"").replace(/^[،,.:؛\-–]+/,""), used: false}));
+  // the subscriber: a 10-digit number gives the town too; otherwise the first number of 1–7 digits
+  for (const x of words){ const d = clean10(x.n); if (d.length === 10 && /^\d+$/.test(x.n.replace(/[^\d]/g,""))){ const t = parseInt(d.slice(0, 3), 10); if (TOWN_BY.has(t)){ out.town = t; out.sub = String(parseInt(d.slice(3), 10)); x.used = true; break; } } }
+  if (!out.sub) for (const x of words){ const d = clean10(x.n); if (d && d.length <= 7 && /^\d+$/.test(AR_DIG(x.n).replace(/[^\d]/g, "")) && +d){ out.sub = String(+d); x.used = true; break; } }
+  const rest = words.filter(x => !x.used);
+  const tw = findTown(rest);
+  if (tw){ if (!out.town) out.town = tw.n; for (let i = tw.from; i < tw.to; i++) rest[i].used = true;
+    // "في"/"ب"/"بلدة" said right before the town is not part of the note
+    for (let i = tw.from - 1; i >= 0 && /^(في|ب|بلده|منطقه)$/.test(rest[i].n); i--) rest[i].used = true; }
+  // "رقم"/"اشتراك" said right before the number is not part of the note
+  const ni = words.findIndex(x => x.used && clean10(x.n));
+  for (let i = ni - 1; i >= 0 && /^(رقم|اشتراك|الاشتراك|مشترك|المشترك|رقم الاشتراك)$/.test(words[i].n); i--) words[i].used = true;
+  const left = words.filter(x => !x.used);
+  out.note = left.map(x => x.w).join(" ").replace(/^[\s،,.:؛\-–]+/, "").trim();
+  const n = " " + QN(out.note) + " ";
+  const C = out.chk;
+  const no = "(?:لا يوجد|لايوجد|ما في|مافي|ما فيه|مافيه|بدون|لا|ما كان في|مش موجود)";
+  // the task
+  if (/(تركيب|ركبت|ركبنا|تم تركيب)\s*(ال)?مودم/.test(n)) out.work = INSTALL;
+  else if (/(فاتوره|فواتير)/.test(n) && !/(مودم|اتصال|شبكه)/.test(n)) out.work = "توزيع فواتير";
+  else if (/(قراءه|قرايه|قريت|قرات)/.test(n) && !/(مودم|اتصال|شبكه|يستجيب)/.test(n)) out.work = "جلب قراءة";
+  else if (/(مودم|اتصال|شبكه|تشريت|شريت|ريست|ريسيت|reset|يستجيب|ختم)/.test(n)) out.work = FIXWORK;
+  // network weakness
+  if (new RegExp(no + "\\s*(ال)?ضعف").test(n) || /(الشبكه|شبكه)\s*(قويه|ممتازه|منيحه|تمام)/.test(n)) C.weak = "no";
+  else if (/ضعف/.test(n)) C.weak = "yes";
+  // seals
+  const seal = (re, f, ok) => {
+    if (new RegExp(no + "\\s*ختم\\s*(ال)?" + re).test(n) || new RegExp("ختم\\s*(ال)?" + re + "\\s*(غير موجود|مش موجود|مفقود|مقطوع)").test(n)) C[f] = "no";
+    else if (new RegExp("ختم\\s*(ال)?" + re).test(n)){ C[f] = "yes";
+      if (new RegExp("ختم\\s*(ال)?" + re + "[^.،]{0,14}(مكسور|مقطوع|تالف|مش سليم|غير سليم|مخلوع)").test(n)) C[ok] = "no";
+      else if (new RegExp("ختم\\s*(ال)?" + re + "[^.،]{0,14}(سليم|تمام|منيح)").test(n)) C[ok] = "yes"; }
+  };
+  seal("مودم", "modemSeal", "modemOk"); seal("(كونيكشن|كونكشن|كونيكشين|connection)", "connSeal", "connOk");
+  // the connection fix (not for a modem installation)
+  if (out.work !== INSTALL){
+    if (new RegExp("(لا يوجد|لايوجد|ما في|مافي|ما معي|مامعي|ما كان معي|عدم توفر|ما توفر|خلص)\\s*(ال)?مودم").test(n)){ C.fixed = "no"; C.notFixed = "nomodem"; }
+    else if (/(لا يستجيب|ما بيستجيب|ما بستجيب|ما استجاب|مش مستجيب|غير مستجيب|ما رد|ما بيرد|لا يرد)/.test(n)){ C.fixed = "no"; C.notFixed = "noresp"; }
+    else if (/(استبدال|استبدلت|استبدلنا|بدلت|بدلنا|تبديل|غيرت|غيرنا|تغيير)\s*(ال)?مودم/.test(n) || /مودم\s*جديد/.test(n)){ C.fixed = "yes"; C.fixHow = "replace"; }
+    else if (/(تشريت|شريت|شريتو|ريست|ريسيت|reset|اعاده تشغيل|طفيت وشغلت)/.test(n)){ C.fixed = "yes"; C.fixHow = "restart"; }
+    else if (/(تم|تمت|انحلت|رجع)\s*(معالجه\s*)?(ال)?اتصال/.test(n) || /الاتصال\s*(رجع|تمام|منيح)/.test(n)) C.fixed = "yes";
+    if (C.fixed && !C.weak) C.weak = "no";
+    if (C.weak === "yes"){ delete C.fixed; delete C.fixHow; delete C.notFixed; }
+  }
+  if (!out.sub) out.warn.push("ما انذكر رقم الاشتراك");
+  if (!out.town) out.warn.push("ما انذكرت البلدة");
+  if (!out.work) out.warn.push("ما عرفت نوع المهمة");
+  if (!out.note) out.warn.push("ما في ملاحظة");
+  return out;
+}
+const quickSummary = q => {
+  const C = q.chk, bits = [];
+  if (C.weak) bits.push(C.weak === "yes" ? "يوجد ضعف شبكة" : "لا يوجد ضعف شبكة");
+  if (C.fixHow) bits.push(FIX_HOW[C.fixHow]); else if (C.notFixed) bits.push(NOT_FIXED[C.notFixed]); else if (C.fixed === "yes") bits.push("تمت معالجة الاتصال");
+  if (C.modemSeal) bits.push(C.modemSeal === "yes" ? "ختم المودم موجود" + (C.modemOk === "no" ? " (غير سليم)" : C.modemOk === "yes" ? " وسليم" : "") : "ختم المودم غير موجود");
+  if (C.connSeal) bits.push(C.connSeal === "yes" ? "ختم الكونيكشن موجود" + (C.connOk === "no" ? " (غير سليم)" : C.connOk === "yes" ? " وسليم" : "") : "ختم الكونيكشن غير موجود");
+  return bits;
+};
+function quickBanner(q, town){
+  const miss = [];
+  if (!q.town) miss.push(town ? "البلدة ما انذكرت — تأكد إنها " + townName(town) : "اختر البلدة");
+  if (!q.sub) miss.push("اكتب رقم المشترك");
+  if (!q.work) miss.push("اختر المهمة");
+  if (!q.note) miss.push("اكتب الملاحظة");
+  return `<div class="qbanner">${ic("zap")}<div><b>تعبّت من الإدخال السريع</b> — راجع الخانات وأضف الصور، وبعدين «حفظ».${miss.length ? `<span class="qmiss">${miss.map(esc).join(" · ")}</span>` : ""}</div></div>`;
+}
+function openQuick(){
+  const sh = $("#sheet"), SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  sh.innerHTML = `<h3>إدخال سريع</h3>
+    <p class="hint">احكي أو اكتب الزيارة بسطر واحد: رقم الاشتراك، البلدة، وشو عملت.</p>
+    <textarea id="qIn" class="qin" placeholder="مثال: 353 الخريبة تم استبدال المودم ومعالجة الاتصال"></textarea>
+    ${SR ? `<button type="button" class="btn big" id="qMic">${ic("mic")} اضغط واحكي</button>` : ""}
+    <p class="hint">${SR ? "أو استعمل زر المايك بالكيبورد." : "استعمل زر المايك بالكيبورد لتحكي بدل ما تكتب."}</p>
+    <div class="qprev" id="qPrev"></div>
+    <div class="row"><button type="button" class="btn primary" id="qGo">متابعة</button><button type="button" class="btn" id="closeSh">إلغاء</button></div>`;
+  $("#sheetBg").hidden = false; sh.scrollTop = 0;
+  const inp = $("#qIn");
+  const draw = () => {
+    const q = quickParse(inp.value);
+    if (!q.said){ $("#qPrev").innerHTML = ""; return; }
+    const stop = quickStop(q);
+    const row = (k, v, bad) => `<div class="qr${bad ? " bad" : ""}"><span>${k}</span><b>${v}</b></div>`;
+    $("#qPrev").innerHTML =
+      row("رقم المشترك", q.sub ? `<span class="num">${esc(q.sub)}</span>` + (stop ? ` <small>· من خط السير</small>` : "") : "—", !q.sub) +
+      row("البلدة", q.town ? esc(townName(q.town)) : "—", !q.town) +
+      row("المهمة", q.work ? esc(q.work) : "—", !q.work) +
+      (quickSummary(q).length ? row("الفحص", quickSummary(q).map(esc).join("، ")) : "") +
+      row("الملاحظة", q.note ? esc(q.note) : "—", !q.note);
+  };
+  inp.oninput = draw;
+  setTimeout(() => inp.focus(), 250);
+  $("#closeSh").onclick = () => { if (rec) try { rec.abort(); } catch(e){} closeSheet(); };
+  let rec = null;
+  if (SR) $("#qMic").onclick = () => {
+    const b = $("#qMic");
+    if (rec){ try { rec.stop(); } catch(e){} return; }
+    rec = new SR(); rec.lang = "ar-JO"; rec.interimResults = true; rec.continuous = false;
+    const base = inp.value.trim();
+    b.classList.add("rec"); b.innerHTML = `${ic("mic")} عم بسمعك… اضغط لتوقف`;
+    rec.onresult = e => { let t = ""; for (const r of e.results) t += r[0].transcript; inp.value = (base ? base + " " : "") + t.trim(); draw(); };
+    rec.onerror = e => toast(e.error === "not-allowed" ? "اسمح للتطبيق باستعمال المايك" : e.error === "network" ? "التعرّف على الصوت بدّه إنترنت — استعمل مايك الكيبورد" : e.error === "no-speech" ? "ما سمعت إشي — جرّب كمان مرة" : "تعذّر التعرّف على الصوت");
+    rec.onend = () => { rec = null; b.classList.remove("rec"); b.innerHTML = `${ic("mic")} اضغط واحكي`; };
+    try { rec.start(); } catch(e){ rec = null; toast("تعذّر تشغيل المايك"); }
+  };
+  $("#qGo").onclick = () => {
+    const q = quickParse(inp.value);
+    if (!q.said) return toast("احكي أو اكتب الزيارة أول");
+    if (rec) try { rec.abort(); } catch(e){}
+    const stop = quickStop(q);
+    if (stop) openSheet(stop.id, false, q); else openSheet(null, true, q);
+  };
+}
+// a subscriber that is on today's route opens its own card
+function quickStop(q){
+  if (!q.sub || !data || data.date !== todayStr()) return null;
+  return data.stops.find(x => !x.manual && String(parseInt(clean10(x.id), 10)) === q.sub &&
+    (!q.town || !stopFull(x) || stopFull(x).length !== 10 || parseInt(stopFull(x).slice(0, 3), 10) === q.town)) || null;
+}
+function openSheet(id, isNew, pre){   // pre: filled in from «إدخال سريع» {sub, town, work, chk, note, said}
   const s = isNew ? {id:"", manual:true, phones:[]} : (data && data.stops.find(x => x.id === id)); if (!s) return;
   let key = isNew ? "" : rkey(id); const old = isNew ? null : results[key];
-  let work = old ? old.work : guessWork(s.task);
-  const chk = Object.assign({modemSeal:"", modemOk:"", connSeal:"", connOk:"", weak:"", fixed:"", fixHow:"", notFixed:""}, old && old.checks);
+  let work = (pre && pre.work) || (old ? old.work : guessWork(s.task));
+  const chk = Object.assign({modemSeal:"", modemOk:"", connSeal:"", connOk:"", weak:"", fixed:"", fixHow:"", notFixed:""}, old && old.checks, pre && pre.chk);
   let photos = (old && old.photos ? old.photos.slice() : []);   // existing keys
   const added = [], removed = [];
   const mph = Object.assign({old:"", new:""}, old && old.modemPhotos), mphAdd = {old:null, new:null}, mphDrop = [];   // old/new modem photos
   const sh = $("#sheet");
   const full0 = isNew ? "" : clean10((old && old.full) || stopFull(s));
   let town = full0.length === 10 ? parseInt(full0.slice(0, 3), 10) : (isNew ? (recentTowns()[0] || 0) : 0);
+  if (pre && pre.town && (s.manual || !(full0.length === 10))) town = pre.town;
   if (!TOWN_BY.has(town)) town = 0;
-  const sub0 = full0.length === 10 ? String(parseInt(full0.slice(3), 10) || "") : (isNew ? "" : String(parseInt(clean10(s.id), 10) || ""));
+  let sub0 = full0.length === 10 ? String(parseInt(full0.slice(3), 10) || "") : (isNew ? "" : String(parseInt(clean10(s.id), 10) || ""));
+  if (pre && pre.sub && s.manual) sub0 = pre.sub;
   const yn = (f, dis) => `<span class="yn">${["yes","no"].map(v=>`<button type="button" class="opt" data-f="${f}" data-v="${v}" aria-pressed="${chk[f]===v}" ${dis?"disabled":""}>${YN[v]}</button>`).join("")}</span>`;
   const pick = (f, opts) => Object.entries(opts).map(([v, t]) => `<button type="button" class="opt" data-f="${f}" data-v="${v}" aria-pressed="${chk[f]===v}">${t}</button>`).join("");
   const pickModem = (sl, src) => {
@@ -1095,6 +1245,7 @@ function openSheet(id, isNew){
   };
   sh.innerHTML = `<div style="display:flex;align-items:center;gap:8px"><h3 style="flex:1">${isNew ? "توثيق زيارة" : `نتيجة الزيارة · <span class="num">${esc(id)}</span>`}</h3>
     ${old ? `<button type="button" class="btn sm danger" id="delTop">${ic("trash")} ${s.manual ? "حذف" : "إلغاء"}</button>` : ""}</div>
+    ${pre ? quickBanner(pre, town) : ""}
     ${s.task?`<div class="task"><span>الطلب:</span>${esc(s.task)}</div>`:""}
     <div class="lbl">البلدة *</div>
     <div class="townrow" id="townBox"></div>
@@ -1111,7 +1262,7 @@ function openSheet(id, isNew){
     <div class="photos" id="phBox"></div>
     <div class="row"><button type="button" class="btn" id="camBtn">${ic("camera")} كاميرا</button><button type="button" class="btn" id="galBtn">${ic("image")} من المعرض</button></div>
     <label class="lbl" for="noteIn">الملاحظة *</label>
-    <textarea id="noteIn" placeholder="اكتب الإجراء الفعلي الذي تم لدى المشترك">${esc(old ? old.note : "")}</textarea>
+    <textarea id="noteIn" placeholder="اكتب الإجراء الفعلي الذي تم لدى المشترك">${esc(pre && pre.note ? pre.note : old ? old.note : "")}</textarea>
     <div class="row"><button type="button" class="btn primary" id="saveRes">حفظ</button><button type="button" class="btn" id="closeSh">إلغاء</button></div>
     ${old?`<button type="button" class="btn danger" id="undoRes">${s.manual ? "حذف الزيارة" : old.logged ? "حذف النتيجة (موثّقة)" : "إلغاء الإنجاز"}</button>`:""}`;
   $("#sheetBg").hidden = false; sh.scrollTop = 0;
@@ -1266,6 +1417,7 @@ function renderManual(){
     </article>`; }).join("");
   main.innerHTML = `<div style="display:flex;flex-direction:column;gap:14px">
     <button class="btn primary big" id="addBtnM" type="button">${ic("plus")} توثيق زيارة جديدة</button>
+    <button class="btn big quickb" id="quickBtnM" type="button">${ic("zap")} إدخال سريع (احكي أو اكتب الزيارة)</button>
     ${postBtnHtml("postBtnM")}
     ${M.length ? `<div class="bar"><div class="summary"><span class="stat"><b class="num">${M.length}</b>زيارة مُدخلة</span></div>
       <button class="btn sm" id="selBtnM" type="button">${ic("select")} تحديد</button></div>${selBar(M)}<div id="list">${cards}</div>
@@ -1275,7 +1427,7 @@ function renderManual(){
       <p>لا توجد زيارات مُدخلة اليوم. بعد إنجاز أي زيارة، اضغط <b>«توثيق زيارة جديدة»</b> وسجّل ما تم.</p>
 </div>`}
   </div>`;
-  $("#addBtnM").onclick = () => openSheet(null, true); wirePost("postBtnM");
+  $("#addBtnM").onclick = () => openSheet(null, true); $("#quickBtnM").onclick = openQuick; wirePost("postBtnM");
   const ex = $("#exportBtnM"); if (ex) ex.onclick = exportExcel;
   main.querySelectorAll("[data-del]").forEach(b => b.onclick = () => confirmTap(b, () => deleteMany([b.dataset.del]), "هل أنت متأكد؟"));
   const sb = $("#selBtnM"); if (sb) sb.onclick = () => { selMode = !selMode; sel.clear(); render(); };
@@ -1399,8 +1551,16 @@ async function importWhatsApp(file){
       else if (r.unsure) warn.push("الإحداثيات مختلفة بين الفواتير — تأكد من الموقع من الصور");
       if (!phones.length) warn.push("لم تُقرأ أرقام الهواتف آلياً — راجع الصور الأصلية");
       const st = {id: sub.id, lat: r.lat, lng: r.lng, phones, task: sub.task, refs, warn, auto: true};
+      if ((sub.notes || []).length) st.notes = sub.notes.slice();
       if (full){ st.town = String(code); st.full = full; }
       stops.push(st);
+    }
+    // a location read far away from all the others (a misread digit) is not trusted
+    const withC = stops.filter(s => s.lat !== null && s.lng !== null);
+    if (withC.length >= 3){
+      const mid = a => { const x = a.slice().sort((p, q) => p - q); return x[Math.floor(x.length / 2)]; };
+      const c = {lat: mid(withC.map(s => s.lat)), lng: mid(withC.map(s => s.lng))};
+      withC.forEach(s => { if (dist(s, c) > 30000){ s.warn.push(`الإحداثيات المقروءة (${s.lat}, ${s.lng}) بعيدة جداً عن باقي المواقع — راجع الصور الأصلية`); s.lat = s.lng = null; } });
     }
     const codes = stops.map(s => s.town).filter(Boolean), top = codes.sort((a, b) => codes.filter(x => x === b).length - codes.filter(x => x === a).length)[0];
     setData({date: day.date, area: "", town: top || "1", stops: nearestOrder(stops), auto: true});
@@ -1677,7 +1837,7 @@ async function takeShared(){
   const open = async () => { render(); await takeShared(); };
   if (isUnlocked() && cfgReady()){ setUnlocked(true); open(); } else showLock(open);
 })();
-const APP_VERSION = 48;
+const APP_VERSION = 50;
 if ("serviceWorker" in navigator){
   const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded){ reloaded = true; location.reload(); } });
