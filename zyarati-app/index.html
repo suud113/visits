@@ -647,7 +647,7 @@ function openSettings(){
     <p class="hint" style="text-align:center">الإصدار ${APP_VERSION}</p>`;
   $("#sheetBg").hidden = false; sh.scrollTop = 0; wireInstall();
   $("#closeSh").onclick = closeSheet;
-  $("#logoutBtn").onclick = () => { closeSheet(); lockNow(); };
+  $("#logoutBtn").onclick = () => { closeSheet(); cfg.out = true; put(CFG, cfg); lockNow(); };
   $("#admBox").ontoggle = () => { if ($("#admBox").open) drawAdmin(); };
 }
 function drawAdmin(box){
@@ -1717,7 +1717,8 @@ window.addEventListener("hashchange", async () => { if (await fromHash()){ if (!
 // less than GRACE ago opens without the password too; after that, or after «خروج», it asks again.
 const UNLOCK = "visits.unlocked", LOCKT = "visits.lockuntil", SEEN = "visits.lastseen", GRACE = 30 * 60000;
 const seenRecently = () => { const t = +get(SEEN, 0), d = Date.now() - t; return t > 0 && d >= -60000 && d < GRACE; };
-const isUnlocked = () => { try { if (sessionStorage.getItem(UNLOCK) === "1") return true; } catch(e){} return seenRecently(); };
+// a phone that is signed in opens straight away — the password is asked only to sign in (first time, or after «خروج»)
+const isUnlocked = () => cfgReady() && !cfg.out;
 const setUnlocked = v => { try { v ? sessionStorage.setItem(UNLOCK, "1") : sessionStorage.removeItem(UNLOCK); } catch(e){} v ? put(SEEN, Date.now()) : localStorage.removeItem(SEEN); };
 const markSeen = () => { if ($("#lock").hidden && document.visibilityState === "visible") put(SEEN, Date.now()); };
 document.addEventListener("visibilitychange", () => { if ($("#lock").hidden) put(SEEN, Date.now()); });
@@ -1736,6 +1737,7 @@ function showLock(onOpen){
   afterUnlock = onOpen; closeSheet(); $("#lock").hidden = false; drawLock();
 }
 function unlockDone(){
+  if (cfg.out){ delete cfg.out; put(CFG, cfg); }
   setUnlocked(true); $("#lock").hidden = true; $("#lockCard").innerHTML = "";
   const f = afterUnlock; afterUnlock = null; if (f) f();
 }
@@ -1835,9 +1837,18 @@ async function takeShared(){
   if (!cfg.adminOk && (cfg.token || cfg.team)){ delete cfg.token; delete cfg.team; put(CFG, cfg); }
   await fromHash();
   const open = async () => { render(); await takeShared(); };
-  if (isUnlocked() && cfgReady()){ setUnlocked(true); open(); } else showLock(open);
+  if (isUnlocked() && cfgReady()){ setUnlocked(true); open(); checkAccount(); } else showLock(open);
 })();
-const APP_VERSION = 50;
+// every time the app opens online: an account the admin stopped or deleted is signed out on this phone
+function checkAccount(){
+  if (!navigator.onLine || !cfg.url || !cfg.name) return;
+  fetch(cfg.url, {method:"POST", body: JSON.stringify({action:"techs"})}).then(r => r.json()).then(j => {
+    if (!j || !j.ok || !Array.isArray(j.techs) || j.techs.includes(cfg.name)) return;
+    cfg.key = ""; cfg.pv = ""; put(CFG, cfg); lockNow();
+    toast("حسابك موقوف — التطبيق لم يعد متاحاً على هذا الهاتف");
+  }).catch(() => {});
+}
+const APP_VERSION = 51;
 if ("serviceWorker" in navigator){
   const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded){ reloaded = true; location.reload(); } });
