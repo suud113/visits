@@ -575,7 +575,6 @@ async function shareModem(k, kd, btn){
     const v = pk && await IDB.get(pk).catch(()=>null);
     if (!v) continue;
     let b = v.blob;
-    if (fix && !files.length){ try { b = await composeFix(v.blob, head, note); } catch(e){ console.warn(e); } }
     files.push(new File([b], `${nm}-${f}.jpg`, {type:"image/jpeg"}));
   }
   if (!files.length && !fix) return toast("الصور غير موجودة على هذا الهاتف");
@@ -1777,7 +1776,7 @@ function checkAccount(){
     toast("حسابك موقوف — التطبيق لم يعد متاحاً على هذا الهاتف");
   }).catch(() => {});
 }
-const APP_VERSION = 53;
+const APP_VERSION = 54;
 if ("serviceWorker" in navigator){
   const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded){ reloaded = true; location.reload(); } });
