@@ -370,16 +370,14 @@ const YN = {yes:"نعم", no:"لا"};
 const FIX_HOW = {replace:"استبدال المودم", restart:"تشريت المودم أو reset للعداد"};
 const NOT_FIXED = {noresp:"العداد لا يستجيب", nomodem:"عدم توفر مودم بحوزة الفني"};
 function fixText(c){
-  if (!c || c.weak !== "no" || !c.fixed) return "";
+  if (!c || !c.fixed || c.weak === "yes") return "";
   return c.fixed === "yes" ? "تمت" + (FIX_HOW[c.fixHow] ? ` (${FIX_HOW[c.fixHow]})` : "") : "لم تتم" + (NOT_FIXED[c.notFixed] ? ` — ${NOT_FIXED[c.notFixed]}` : "");
 }
 const photoKeys = r => (r && r.photos || []).concat(Object.values(r && r.modemPhotos || {}).filter(Boolean));
-const needModemPhotos = c => !!c && c.weak === "no" && c.fixed === "yes" && c.fixHow === "replace";
-const fixAlert = c => c && c.weak === "no" && c.fixed === "no" && NOT_FIXED[c.notFixed] ? c.notFixed : "";
+const fixAlert = c => c && c.weak !== "yes" && c.fixed === "no" && NOT_FIXED[c.notFixed] ? c.notFixed : "";
 function checksText(c){
   if (!c) return "";
-  const seal = (name, has, ok) => has === "no" ? `${name}: غير موجود` : has === "yes" ? `${name}: موجود${ok==="yes"?" وسليم":ok==="no"?" وغير سليم":""}` : "";
-  return [seal("ختم المودم", c.modemSeal, c.modemOk), seal("ختم الكونيكشن", c.connSeal, c.connOk), c.weak ? `ضعف شبكة: ${YN[c.weak]}` : "", fixText(c) ? `معالجة الاتصال: ${fixText(c)}` : ""].filter(Boolean).join(" · ");
+  return fixText(c) ? `معالجة الاتصال: ${fixText(c)}` : "";
 }
 
 // ---------- settings + sync to Google Sheet ----------
@@ -490,17 +488,15 @@ async function syncAll(manual){
 }
 
 // ---------- photos → WhatsApp group (share sheet: WhatsApp ← group ← send) ----------
-// What a saved visit sends, each with its own button and its own "sent" mark, in this order:
-//   fix     – connection fix: the meter photo + «353 الخريبة» + the note → the visits group
-//   replace – modem replaced: old + new modem photos + «353 الخريبة»     → the modems group
+// What a saved visit sends, each with its own button and its own "sent" mark:
+//   fix     – connection fix: all its photos + «353 الخريبة» + the note → the group
 //   install – modem installed: the meter photo + «353 الخريبة»
-// (a connection fix with a modem replacement has two buttons: fix, then replace)
+// (the modems group and the old/new modem photos were dropped in v52 — old visits send those photos with the fix)
 const INSTALL = "تركيب مودم", FIXWORK = "معالجة اتصال";
 function shareKinds(r){
   if (!r) return [];
   const out = [];
   if (r.work === FIXWORK) out.push("fix");
-  if (r.modemPhotos && (r.modemPhotos.old || r.modemPhotos.new)) out.push("replace");
   if (r.work === INSTALL && (r.photos || []).length) out.push("install");
   return out;
 }
@@ -514,13 +510,13 @@ function setSent(r, kd){
   r.sh[kd] = true; r.mShared = shareKinds(r).every(x => r.sh[x]);
 }
 function shareList(r, kd){
-  return kd === "replace" ? [["modem-old", r.modemPhotos.old, "المودم القديم"], ["modem-new", r.modemPhotos.new, "المودم الجديد"]].filter(x => x[1])
-       : (kd === "install" || kd === "fix") && (r.photos || []).length ? [["meter", r.photos[0], "العداد"]] : [];
+  if (kd === "fix") return photoKeys(r).map((pk, i) => [i ? "photo" + (i + 1) : "meter", pk, i ? "صورة " + (i + 1) : "العداد"]);
+  return kd === "install" && (r.photos || []).length ? [["meter", r.photos[0], "العداد"]] : [];
 }
-const SHARE_KIND = {replace: "استبدال مودم", install: "تركيب مودم", fix: "معالجة اتصال"};
+const SHARE_KIND = {install: "تركيب مودم", fix: "معالجة اتصال"};
 const resTown = r => townName(parseInt(resFull(r).slice(0, 3), 10));
-const shareWhat = (r, kd) => kd === "replace" ? "صور المودم" : kd === "install" ? "صورة العداد" : shareList(r, kd).length ? "صورة العداد والملاحظة" : "الملاحظة";
-const shareTo = kd => kd === "replace" ? "لجروب المودمات" : "للجروب";
+const shareWhat = (r, kd) => kd === "install" ? "صورة العداد" : shareList(r, kd).length > 1 ? "الصور والملاحظة" : shareList(r, kd).length ? "صورة العداد والملاحظة" : "الملاحظة";
+const shareTo = kd => "للجروب";
 const shareLabel = (r, kd) => `إرسال ${shareWhat(r, kd)} ${shareTo(kd)}`;
 // modem photos: only the 10-digit subscriber number · connection fix: "353 الخريبة" (the actual number + town name), the note under them
 const resShort = r => { const n = parseInt(resFull(r).slice(3), 10); return isNaN(n) ? String(r.id || "") : String(n); };
@@ -579,7 +575,7 @@ async function shareModem(k, kd, btn){
     const v = pk && await IDB.get(pk).catch(()=>null);
     if (!v) continue;
     let b = v.blob;
-    if (fix){ try { b = await composeFix(v.blob, head, note); } catch(e){ console.warn(e); } }
+    if (fix && !files.length){ try { b = await composeFix(v.blob, head, note); } catch(e){ console.warn(e); } }
     files.push(new File([b], `${nm}-${f}.jpg`, {type:"image/jpeg"}));
   }
   if (!files.length && !fix) return toast("الصور غير موجودة على هذا الهاتف");
@@ -594,16 +590,16 @@ async function shareModem(k, kd, btn){
   // devices without file sharing (e.g. a computer): save the photos and copy the text
   files.forEach(fl => { const a = document.createElement("a"); a.href = URL.createObjectURL(fl); a.download = fl.name; document.body.appendChild(a); a.click(); a.remove(); });
   try { await navigator.clipboard.writeText(text); } catch(e){}
-  mark(); toast(files.length ? (fix ? "حُفظت صورة العداد في التنزيلات — أرسلها على واتساب" : "حُفظت الصور في التنزيلات ونُسخ رقم الاشتراك — أرسلها على واتساب" + (kd === "replace" ? " (جروب المودمات)" : ""))
+  mark(); toast(files.length ? (fix ? "حُفظت الصور في التنزيلات ونُسخت الملاحظة — أرسلها على واتساب" : "حُفظت الصور في التنزيلات ونُسخ رقم الاشتراك — أرسلها على واتساب")
                              : "نُسخ النص — الصقه في جروب واتساب");
 }
 function openModemShare(items){
   items = items.filter(([k, kd]) => shareKinds(results[k]).includes(kd)); if (!items.length) return;
   const sh = $("#sheet");
   sh.innerHTML = `<h3>إرسال للجروب</h3>
-    <p class="hint">${items.some(([, kd]) => kd === "replace") ? "صور المودم تروح لجروب المودمات.<br>" : ""}${items.some(([k, kd]) => pasteKind(results[k], kd)) ? PASTE_HINT + "." : ""}</p>
+    <p class="hint">${items.some(([k, kd]) => pasteKind(results[k], kd)) ? PASTE_HINT + "." : ""}</p>
     <div class="mshare">${items.map(([k, kd]) => { const r = results[k], f = resFull(r), sent = isSent(r, kd);
-      return `<div class="msrow"><div class="msinfo"><b class="num">${esc(f)}</b><span>${SHARE_KIND[kd]} · ${esc(resTown(r))}${kd === "replace" ? " · جروب المودمات" : ""}</span>${kd === "fix" && String(r.note || "").trim() ? `<span class="msnote">${esc(String(r.note).trim())}</span>` : ""}</div>
+      return `<div class="msrow"><div class="msinfo"><b class="num">${esc(f)}</b><span>${SHARE_KIND[kd]} · ${esc(resTown(r))}</span>${kd === "fix" && String(r.note || "").trim() ? `<span class="msnote">${esc(String(r.note).trim())}</span>` : ""}</div>
         <div class="msph">${shareList(r, kd).map(([, pk, t]) => `<img data-pk="${esc(pk)}" alt="${t}">`).join("")}</div>
         <button type="button" class="btn primary sm${sent ? " done" : ""}" data-mshare="${esc(k)}" data-kind="${kd}">${sent ? `${ic("check")} أُرسلت` : `${ic("share")} إرسال`}</button></div>`; }).join("")}</div>
     <p class="hint">بعد «إرسال»: اختر واتساب ← الجروب ← إرسال.</p>
@@ -952,7 +948,7 @@ function render(){
       ${al.length?`<section class="alerts"><h2>تنبيهات</h2><ul>${al.map(a=>`<li><span>${a}</span></li>`).join("")}</ul></section>`:""}
       <div class="bar">
         <label for="hideDone"><input type="checkbox" id="hideDone" ${get(HIDE,false)?"checked":""}> إخفاء المُنجَز</label>
-        <span class="grp"><button class="btn sm" id="exportBtn" type="button">${ic("excel")} Excel</button><button class="btn sm" id="locBtn" type="button">رتّب من موقعي</button>
+        <span class="grp"><button class="btn sm" id="locBtn" type="button">رتّب من موقعي</button>
         <button class="btn sm" id="selBtn" type="button">${ic("select")} تحديد</button>
         <button class="btn sm" id="resetBtn" type="button">تصفير</button></span>
       </div>
@@ -966,7 +962,6 @@ function render(){
   $("#selBtn").onclick = () => { selMode = !selMode; sel.clear(); render(); };
   wireSel(get(HIDE,false) ? S.filter(s => !done[s.id]) : S);
   fillThumbs(main).then(() => main.querySelectorAll(".card img[data-pk]").forEach(im => im.onclick = () => viewPhoto(im.src)));
-  $("#exportBtn").onclick = exportExcel;
   $("#resetBtn").onclick = () => { S.forEach(s => { const r = results[rkey(s.id)]; if (r && !r.logged){ photoKeys(r).forEach(pk => IDB.del(pk).catch(()=>{})); queueDelete(r); delete results[rkey(s.id)]; } }); syncAll(); put(RES, results); render(); toast("تم تصفير زيارات اليوم"); };
 }
 
@@ -1068,17 +1063,6 @@ function quickParse(text){
   else if (/(فاتوره|فواتير)/.test(n) && !/(مودم|اتصال|شبكه)/.test(n)) out.work = "توزيع فواتير";
   else if (/(قراءه|قرايه|قريت|قرات)/.test(n) && !/(مودم|اتصال|شبكه|يستجيب)/.test(n)) out.work = "جلب قراءة";
   else if (/(مودم|اتصال|شبكه|تشريت|شريت|ريست|ريسيت|reset|يستجيب|ختم)/.test(n)) out.work = FIXWORK;
-  // network weakness
-  if (new RegExp(no + "\\s*(ال)?ضعف").test(n) || /(الشبكه|شبكه)\s*(قويه|ممتازه|منيحه|تمام)/.test(n)) C.weak = "no";
-  else if (/ضعف/.test(n)) C.weak = "yes";
-  // seals
-  const seal = (re, f, ok) => {
-    if (new RegExp(no + "\\s*ختم\\s*(ال)?" + re).test(n) || new RegExp("ختم\\s*(ال)?" + re + "\\s*(غير موجود|مش موجود|مفقود|مقطوع)").test(n)) C[f] = "no";
-    else if (new RegExp("ختم\\s*(ال)?" + re).test(n)){ C[f] = "yes";
-      if (new RegExp("ختم\\s*(ال)?" + re + "[^.،]{0,14}(مكسور|مقطوع|تالف|مش سليم|غير سليم|مخلوع)").test(n)) C[ok] = "no";
-      else if (new RegExp("ختم\\s*(ال)?" + re + "[^.،]{0,14}(سليم|تمام|منيح)").test(n)) C[ok] = "yes"; }
-  };
-  seal("مودم", "modemSeal", "modemOk"); seal("(كونيكشن|كونكشن|كونيكشين|connection)", "connSeal", "connOk");
   // the connection fix (not for a modem installation)
   if (out.work !== INSTALL){
     if (new RegExp("(لا يوجد|لايوجد|ما في|مافي|ما معي|مامعي|ما كان معي|عدم توفر|ما توفر|خلص)\\s*(ال)?مودم").test(n)){ C.fixed = "no"; C.notFixed = "nomodem"; }
@@ -1086,8 +1070,6 @@ function quickParse(text){
     else if (/(استبدال|استبدلت|استبدلنا|بدلت|بدلنا|تبديل|غيرت|غيرنا|تغيير)\s*(ال)?مودم/.test(n) || /مودم\s*جديد/.test(n)){ C.fixed = "yes"; C.fixHow = "replace"; }
     else if (/(تشريت|شريت|شريتو|ريست|ريسيت|reset|اعاده تشغيل|طفيت وشغلت)/.test(n)){ C.fixed = "yes"; C.fixHow = "restart"; }
     else if (/(تم|تمت|انحلت|رجع)\s*(معالجه\s*)?(ال)?اتصال/.test(n) || /الاتصال\s*(رجع|تمام|منيح)/.test(n)) C.fixed = "yes";
-    if (C.fixed && !C.weak) C.weak = "no";
-    if (C.weak === "yes"){ delete C.fixed; delete C.fixHow; delete C.notFixed; }
   }
   if (!out.sub) out.warn.push("ما انذكر رقم الاشتراك");
   if (!out.town) out.warn.push("ما انذكرت البلدة");
@@ -1097,10 +1079,7 @@ function quickParse(text){
 }
 const quickSummary = q => {
   const C = q.chk, bits = [];
-  if (C.weak) bits.push(C.weak === "yes" ? "يوجد ضعف شبكة" : "لا يوجد ضعف شبكة");
   if (C.fixHow) bits.push(FIX_HOW[C.fixHow]); else if (C.notFixed) bits.push(NOT_FIXED[C.notFixed]); else if (C.fixed === "yes") bits.push("تمت معالجة الاتصال");
-  if (C.modemSeal) bits.push(C.modemSeal === "yes" ? "ختم المودم موجود" + (C.modemOk === "no" ? " (غير سليم)" : C.modemOk === "yes" ? " وسليم" : "") : "ختم المودم غير موجود");
-  if (C.connSeal) bits.push(C.connSeal === "yes" ? "ختم الكونيكشن موجود" + (C.connOk === "no" ? " (غير سليم)" : C.connOk === "yes" ? " وسليم" : "") : "ختم الكونيكشن غير موجود");
   return bits;
 };
 function quickBanner(q, town){
@@ -1109,7 +1088,7 @@ function quickBanner(q, town){
   if (!q.sub) miss.push("اكتب رقم المشترك");
   if (!q.work) miss.push("اختر المهمة");
   if (!q.note) miss.push("اكتب الملاحظة");
-  return `<div class="qbanner">${ic("zap")}<div><b>تعبّت من الإدخال السريع</b> — راجع الخانات وأضف الصور، وبعدين «حفظ».${miss.length ? `<span class="qmiss">${miss.map(esc).join(" · ")}</span>` : ""}</div></div>`;
+  return `<div class="qbanner">${ic("zap")}<div><b>تعبّت من الإدخال السريع</b> — صوّر بالكاميرا (قدّ ما بدك صور)، راجع الخانات، وبعدين «حفظ».${miss.length ? `<span class="qmiss">${miss.map(esc).join(" · ")}</span>` : ""}</div></div>`;
 }
 function openQuick(){
   const sh = $("#sheet"), SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1155,6 +1134,7 @@ function openQuick(){
     if (rec) try { rec.abort(); } catch(e){}
     const stop = quickStop(q);
     if (stop) openSheet(stop.id, false, q); else openSheet(null, true, q);
+    const cam = $("#camBtn"); if (cam) cam.click();   // straight to the camera (same tap)
   };
 }
 // a subscriber that is on today's route opens its own card
@@ -1168,9 +1148,9 @@ function openSheet(id, isNew, pre){   // pre: filled in from «إدخال سري
   let key = isNew ? "" : rkey(id); const old = isNew ? null : results[key];
   let work = (pre && pre.work) || (old ? old.work : guessWork(s.task));
   const chk = Object.assign({modemSeal:"", modemOk:"", connSeal:"", connOk:"", weak:"", fixed:"", fixHow:"", notFixed:""}, old && old.checks, pre && pre.chk);
-  let photos = (old && old.photos ? old.photos.slice() : []);   // existing keys
+  chk.weak = "";   // the network-weakness question was dropped in v52
+  let photos = photoKeys(old);   // existing keys (old/new modem photos of visits before v52 join the list)
   const added = [], removed = [];
-  const mph = Object.assign({old:"", new:""}, old && old.modemPhotos), mphAdd = {old:null, new:null}, mphDrop = [];   // old/new modem photos
   const sh = $("#sheet");
   const full0 = isNew ? "" : clean10((old && old.full) || stopFull(s));
   let town = full0.length === 10 ? parseInt(full0.slice(0, 3), 10) : (isNew ? (recentTowns()[0] || 0) : 0);
@@ -1180,49 +1160,18 @@ function openSheet(id, isNew, pre){   // pre: filled in from «إدخال سري
   if (pre && pre.sub && s.manual) sub0 = pre.sub;
   const yn = (f, dis) => `<span class="yn">${["yes","no"].map(v=>`<button type="button" class="opt" data-f="${f}" data-v="${v}" aria-pressed="${chk[f]===v}" ${dis?"disabled":""}>${YN[v]}</button>`).join("")}</span>`;
   const pick = (f, opts) => Object.entries(opts).map(([v, t]) => `<button type="button" class="opt" data-f="${f}" data-v="${v}" aria-pressed="${chk[f]===v}">${t}</button>`).join("");
-  const pickModem = (sl, src) => {
-    const inp = src === "cam" ? $("#camIn") : $("#galIn"); inp.value = "";
-    inp.onchange = async e => {
-      const f = e.target.files && e.target.files[0]; if (!f) return;
-      try { const c = await compress(f);
-        if (mphAdd[sl]) URL.revokeObjectURL(mphAdd[sl].url);
-        if (mph[sl]){ mphDrop.push(mph[sl]); mph[sl] = ""; }
-        mphAdd[sl] = {...c, url: URL.createObjectURL(c.blob)}; drawChecks();
-      } catch(err){ toast("تعذّرت قراءة الصورة"); }
-    };
-    inp.click();
-  };
-  const wireModem = () => {
-    const box = $("#chkBox");
-    box.querySelectorAll("[data-mimg]").forEach(async im => { const sl = im.dataset.mimg; im.src = mphAdd[sl] ? mphAdd[sl].url : await photoUrl(mph[sl]); im.onclick = e => { e.stopPropagation(); viewPhoto(im.src); }; });
-    box.querySelectorAll(".mthumb.empty").forEach(t => t.onclick = () => pickModem(t.dataset.mpick, "cam"));
-    box.querySelectorAll("[data-mcam]").forEach(b => b.onclick = () => pickModem(b.dataset.mcam, "cam"));
-    box.querySelectorAll("[data-mgal]").forEach(b => b.onclick = () => pickModem(b.dataset.mgal, "gal"));
-    box.querySelectorAll("[data-mx]").forEach(b => b.onclick = e => { e.stopPropagation(); const sl = b.dataset.mx;
-      if (mphAdd[sl]){ URL.revokeObjectURL(mphAdd[sl].url); mphAdd[sl] = null; } else if (mph[sl]){ mphDrop.push(mph[sl]); mph[sl] = ""; }
-      drawChecks(); });
-  };
   const drawChecks = () => {
-    $("#chkBox").innerHTML = `
-      <span class="q">هل ختم المودم موجود؟</span>${yn("modemSeal")}
-      <span class="q sub2">هل وُجد سليماً؟</span>${yn("modemOk", chk.modemSeal!=="yes")}
-      <span class="q">هل ختم الكونيكشن موجود؟</span>${yn("connSeal")}
-      <span class="q sub2">هل وُجد سليماً؟</span>${yn("connOk", chk.connSeal!=="yes")}
-      <span class="q">هل يوجد ضعف شبكة؟</span>${yn("weak")}
-      ${chk.weak === "no" && work !== INSTALL ? `<span class="q">هل تم فعلياً معالجة الاتصال؟</span>${yn("fixed")}` : ""}
-      ${chk.weak === "no" && chk.fixed === "yes" ? `<span class="q sub2 full">كيف تمت معالجة الاتصال؟</span><div class="opts full">${pick("fixHow", FIX_HOW)}</div>` : ""}
-      ${needModemPhotos(chk) ? `<div class="mph full">${["old", "new"].map(sl => `<div class="mslot">
-        <div class="lbl">${sl === "old" ? "صورة المودم القديم" : "صورة المودم الجديد"} *</div>
-        <div class="mthumb${mph[sl] || mphAdd[sl] ? "" : " empty"}" data-mpick="${sl}">${mph[sl] || mphAdd[sl] ? `<img alt="" data-mimg="${sl}"><button type="button" class="x" data-mx="${sl}" aria-label="حذف الصورة">×</button>` : `${ic("camera")}<small>اضغط للتصوير</small>`}</div>
-        <div class="mbtns"><button type="button" class="btn sm" data-mcam="${sl}">${ic("camera")} كاميرا</button><button type="button" class="btn sm" data-mgal="${sl}">${ic("image")} المعرض</button></div></div>`).join("")}</div>` : ""}
-      ${chk.weak === "no" && chk.fixed === "no" ? `<span class="q sub2 full">ما السبب؟</span><div class="opts full">${pick("notFixed", NOT_FIXED)}</div>
+    const fx = work === FIXWORK;
+    $("#chkLbl").hidden = !fx;
+    $("#chkBox").innerHTML = !fx ? "" : `
+      <span class="q">هل تم فعلياً معالجة الاتصال؟</span>${yn("fixed")}
+      ${chk.fixed === "yes" ? `<span class="q sub2 full">كيف تمت معالجة الاتصال؟</span><div class="opts full">${pick("fixHow", FIX_HOW)}</div>` : ""}
+      ${chk.fixed === "no" ? `<span class="q sub2 full">ما السبب؟</span><div class="opts full">${pick("notFixed", NOT_FIXED)}</div>
         ${chk.notFixed ? `<p class="alertnote full">${ic("alert")} ${chk.notFixed === "noresp" ? "سيصل تنبيه للمسؤول لاتخاذ الإجراء اللازم بخصوص العداد" : "سيصل تنبيه للمسؤول لتذكيرك بالتنسيق مع المشترك للعودة واستبدال المودم"}، عند ترحيل الزيارة.</p>` : ""}` : ""}`;
-    wireModem();
     $("#chkBox").querySelectorAll("[data-f]").forEach(b => b.onclick = () => {
       const f = b.dataset.f; chk[f] = chk[f] === b.dataset.v ? "" : b.dataset.v;
-      if (f === "modemSeal" && chk.modemSeal !== "yes") chk.modemOk = "";
-      if (f === "connSeal" && chk.connSeal !== "yes") chk.connOk = "";
-      if (chk.weak !== "no" || work === INSTALL) chk.fixed = "";
+      chk.weak = "";
+      if (work !== FIXWORK) chk.fixed = "";
       if (chk.fixed !== "yes") chk.fixHow = "";
       if (chk.fixed !== "no") chk.notFixed = "";
       drawChecks();
@@ -1256,9 +1205,9 @@ function openSheet(id, isNew, pre){   // pre: filled in from «إدخال سري
     <div class="fullprev" id="fullPrev"></div>
     <div class="lbl">المهمة *</div>
     <div class="opts" id="works">${WORKS.map(w=>`<button type="button" class="opt" data-w="${w}" aria-pressed="${w===work}">${w}</button>`).join("")}</div>
-    <div class="lbl">الفحص</div>
+    <div class="lbl" id="chkLbl">الفحص</div>
     <div class="chk" id="chkBox"></div>
-    <div class="lbl" id="phLbl">الصور (أول صورة = صورة العداد)</div>
+    <div class="lbl" id="phLbl">الصور (أول صورة = صورة العداد، وقدّ ما بدك صور)</div>
     <div class="photos" id="phBox"></div>
     <div class="row"><button type="button" class="btn" id="camBtn">${ic("camera")} كاميرا</button><button type="button" class="btn" id="galBtn">${ic("image")} من المعرض</button></div>
     <label class="lbl" for="noteIn">الملاحظة *</label>
@@ -1284,8 +1233,8 @@ function openSheet(id, isNew, pre){   // pre: filled in from «إدخال سري
   drawFull();
   if (isNew) setTimeout(() => (town ? $("#subIn") : $("#townBox button")).focus(), 250);
   const drawWork = () => {
-    $("#phLbl").textContent = work === INSTALL ? "صورة العداد *" : "الصور (أول صورة = صورة العداد)";
-    if (work === INSTALL){ chk.fixed = chk.fixHow = chk.notFixed = ""; }
+    $("#phLbl").textContent = work === INSTALL ? "صورة العداد *" : "الصور (أول صورة = صورة العداد، وقدّ ما بدك صور)";
+    if (work !== FIXWORK){ chk.fixed = chk.fixHow = chk.notFixed = ""; }
     drawChecks();
   };
   sh.querySelectorAll("[data-w]").forEach(b => b.onclick = () => { work = b.dataset.w; sh.querySelectorAll("[data-w]").forEach(x => x.setAttribute("aria-pressed", x===b)); drawWork(); });
@@ -1305,15 +1254,6 @@ function openSheet(id, isNew, pre){   // pre: filled in from «إدخال سري
     if (!work) return toast("اختر المهمة");
     if (!note) return toast("اكتب الملاحظة");
     if (work === INSTALL && !photos.length && !added.length) return toast("أضف صورة العداد");
-    if (chk.weak === "no" && work !== INSTALL){
-      if (!chk.fixed) return toast("أجب في الفحص: هل تم فعلياً معالجة الاتصال؟");
-      if (chk.fixed === "yes" && !chk.fixHow) return toast("اختر كيف تمت معالجة الاتصال");
-      if (chk.fixed === "no" && !chk.notFixed) return toast("اختر سبب عدم معالجة الاتصال");
-    }
-    if (needModemPhotos(chk)){
-      if (!mph.old && !mphAdd.old) return toast("أضف صورة المودم القديم");
-      if (!mph.new && !mphAdd.new) return toast("أضف صورة المودم الجديد");
-    }
     const sameDay = data && data.date === todayStr();
     if (s.manual && newId !== s.id && data && (isNew ? sameDay : true) && data.stops.some(x => x.id === newId && x !== s))
       return toast("المشترك " + newId + " موجود في القائمة — افتحه من بطاقته");
@@ -1325,23 +1265,16 @@ function openSheet(id, isNew, pre){   // pre: filled in from «إدخال سري
     try {
       for (const k of removed) await IDB.del(k);
       for (const a of added){ const k = key + "|" + Date.now() + Math.random().toString(36).slice(2,6); await IDB.put(k, {blob:a.blob, w:a.w, h:a.h}); photos.push(k); }
-      if (!needModemPhotos(chk)) for (const sl of ["old", "new"]){ if (mph[sl]) mphDrop.push(mph[sl]); mph[sl] = ""; mphAdd[sl] = null; }
-      for (const k of mphDrop) await IDB.del(k).catch(()=>{});
-      for (const sl of ["old", "new"]) if (mphAdd[sl]){
-        const k = key + "|m" + sl + "|" + Date.now() + Math.random().toString(36).slice(2,6);
-        await IDB.put(k, {blob:mphAdd[sl].blob, w:mphAdd[sl].w, h:mphAdd[sl].h}); mph[sl] = k;
-      }
       if (added.length && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
     } catch(e){ toast("حدثت مشكلة في حفظ الصور — حاول مرة أخرى"); return; }
     s.full = full; put(STORE, data);
     const keepSh = {}, same0 = photos[0] === ((old && old.photos) || [])[0], sameFull = !!old && full === old.full;
-    if (old && isSent(old, "fix") && work === FIXWORK && old.work === FIXWORK && same0 && note === old.note && sameFull) keepSh.fix = true;
-    if (old && isSent(old, "replace") && needModemPhotos(chk) && !mphAdd.old && !mphAdd.new && !mphDrop.length && sameFull) keepSh.replace = true;
+    const samePh = !!old && photos.join() === photoKeys(old).join();
+    if (old && isSent(old, "fix") && work === FIXWORK && old.work === FIXWORK && samePh && note === old.note && sameFull) keepSh.fix = true;
     if (old && isSent(old, "install") && work === INSTALL && old.work === INSTALL && same0 && sameFull) keepSh.install = true;
     results[key] = {date:data.date, id:s.id, town:String(parseInt(full.slice(0,3),10)), full, work, note, checks:chk, photos, at: old ? old.at : new Date().toISOString(), logged: old ? old.logged : false,
       stop:{phone:(s.phones && s.phones[0] && s.phones[0][0]) || "", lat:s.lat, lng:s.lng, task:s.task || ""},
       v:(old && old.v || 0) + 1, sent:false, tech: old && old.tech, sentPhotos:(old && old.sentPhotos) || [],
-      modemPhotos: needModemPhotos(chk) ? {old: mph.old, new: mph.new} : undefined,
       sh: keepSh};
     results[key].mShared = shareKinds(results[key]).length > 0 && shareKinds(results[key]).every(kd => keepSh[kd]);
     put(RES, results); closeSheet(); view = s.manual ? "m" : "v"; render(); toast((isNew ? "تم حفظ الزيارة " : "تم حفظ نتيجة ") + s.id + " — تُرحّل عند الضغط على «ترحيل»");
@@ -1420,8 +1353,7 @@ function renderManual(){
     <button class="btn big quickb" id="quickBtnM" type="button">${ic("zap")} إدخال سريع (احكي أو اكتب الزيارة)</button>
     ${postBtnHtml("postBtnM")}
     ${M.length ? `<div class="bar"><div class="summary"><span class="stat"><b class="num">${M.length}</b>زيارة مُدخلة</span></div>
-      <button class="btn sm" id="selBtnM" type="button">${ic("select")} تحديد</button></div>${selBar(M)}<div id="list">${cards}</div>
-      <button class="btn" id="exportBtnM" type="button">${ic("excel")} تصدير زيارات اليوم إلى Excel</button>`
+      <button class="btn sm" id="selBtnM" type="button">${ic("select")} تحديد</button></div>${selBar(M)}<div id="list">${cards}</div>`
     : `<div class="empty">
       ${cfg.name ? `<p style="color:var(--ink);font-weight:700">مرحباً ${esc(cfg.name)}</p>` : ""}
       <p>لا توجد زيارات مُدخلة اليوم. بعد إنجاز أي زيارة، اضغط <b>«توثيق زيارة جديدة»</b> وسجّل ما تم.</p>
@@ -1465,7 +1397,6 @@ function renderDocs(){
   }).join("");
   main.innerHTML = `<div style="display:flex;flex-direction:column;gap:12px">
     ${cfgReady() ? postBtnHtml("sendBtn", true) : `<button class="btn" id="setupBtn" type="button">${ic("cloud")} الربط مع رئيس القسم (Google Sheet)</button>`}
-    ${data?`<button class="btn" id="exportBtn2" type="button">${ic("excel")} تصدير زيارات ${esc(data.date)} إلى Excel</button>`:""}
     <p class="sub" style="margin:0">لكل زيارة: انسخ الرقم ← الصقه ← استعلام ← اختر نوع العمل ← انسخ الملاحظة ← الصقها ← حفظ ← «وثّقتُها»</p>
     ${logged?`<div class="bar"><label for="showLog"><input type="checkbox" id="showLog" ${showLogged?"checked":""}> عرض الموثّقة (${logged})</label>
       ${logged?`<button class="btn sm" id="clearLog" type="button">مسح الموثّقة</button>`:""}</div>`:""}
@@ -1600,15 +1531,14 @@ async function exportExcel(){
   // photos sit right after the note so they are on the first screen (not in the last columns)
   const cols = [
     ["#",5],["رقم الاشتراك (10 خانات)",16],["رقم المشترك",11],["الحالة",10],["المهمة",14],["الملاحظة",40],
-    ["صورة العداد",22],["المودم القديم",22],["المودم الجديد",22],
-    ["ختم المودم",16],["ختم الكونيكشن",16],["ضعف شبكة",10],["معالجة الاتصال",24],["الطلب",30],["التلفون",14],
-    ["الإحداثيات",20],["الخريطة",11],["موثّقة بالنظام",12],["صورة 2",22],["صورة 3",22]
+    ["صورة العداد",22],["صورة 2",22],["صورة 3",22],["صورة 4",22],
+    ["معالجة الاتصال",24],["الطلب",30],["التلفون",14],
+    ["الإحداثيات",20],["الخريطة",11],["موثّقة بالنظام",12]
   ];
   const C = name => cols.findIndex(c => c[0] === name) + 1;   // 1-based column of a header
   ws.columns = cols.map(([h,w]) => ({header:h, width:w}));
   const hr = ws.getRow(1); hr.height = 24;
   hr.eachCell(c => { c.font = {bold:true, color:{argb:"FFFFFFFF"}}; c.fill = {type:"pattern", pattern:"solid", fgColor:{argb:"FF16263F"}}; c.alignment = {vertical:"middle", horizontal:"center", wrapText:true}; });
-  const seal = sealTxt;
   const putImage = async (pk, colName, rowN) => {
     const v = pk && await IDB.get(pk).catch(()=>null); if (!v) return false;
     const id = wb.addImage({buffer: await v.blob.arrayBuffer(), extension:"jpeg"}), sc = Math.min(150 / v.w, 150 / v.h);
@@ -1622,8 +1552,7 @@ async function exportExcel(){
     const row = ws.getRow(rowN), val = {};
     val["#"] = i + 1; val["رقم الاشتراك (10 خانات)"] = (r && r.full) || stopFull(s); val["رقم المشترك"] = s.id;
     val["الحالة"] = r ? "تمت" : "لم تتم"; val["المهمة"] = r ? r.work : ""; val["الملاحظة"] = r ? r.note : "";
-    val["ختم المودم"] = seal(c.modemSeal, c.modemOk); val["ختم الكونيكشن"] = seal(c.connSeal, c.connOk);
-    val["ضعف شبكة"] = c.weak ? YN[c.weak] : ""; val["معالجة الاتصال"] = fixText(c); val["الطلب"] = s.task || "";
+    val["معالجة الاتصال"] = fixText(c); val["الطلب"] = s.task || "";
     val["التلفون"] = (s.phones && s.phones[0] && s.phones[0][0]) || ""; val["الإحداثيات"] = hasC(s) ? `${s.lat}, ${s.lng}` : "لا يوجد";
     val["الخريطة"] = hasC(s) ? {text:"فتح", hyperlink:`https://www.google.com/maps?q=${s.lat},${s.lng}`} : "";
     val["موثّقة بالنظام"] = r ? (r.logged ? "نعم" : "لا") : "";
@@ -1632,9 +1561,9 @@ async function exportExcel(){
     row.getCell(C("الحالة")).font = {bold:true, color:{argb: r ? "FF2E7D32" : "FFB3261E"}};
     if (hasC(s)) row.getCell(C("الخريطة")).font = {color:{argb:"FF2B5DA8"}, underline:true};
     if (fixAlert(c)) row.getCell(C("معالجة الاتصال")).font = {bold:true, color:{argb:"FFB3261E"}};
-    const ph = (r && r.photos) || [], mp = (r && r.modemPhotos) || {};
+    const ph = photoKeys(r);
     let any = false;
-    for (const [pk, col] of [[ph[0], "صورة العداد"], [mp.old, "المودم القديم"], [mp.new, "المودم الجديد"], [ph[1], "صورة 2"], [ph[2], "صورة 3"]])
+    for (const [pk, col] of [[ph[0], "صورة العداد"], [ph[1], "صورة 2"], [ph[2], "صورة 3"], [ph[3], "صورة 4"]])
       if (await putImage(pk, col, rowN)) any = true;
     row.height = any ? 120 : 36;
     rowN++;
@@ -1848,7 +1777,7 @@ function checkAccount(){
     toast("حسابك موقوف — التطبيق لم يعد متاحاً على هذا الهاتف");
   }).catch(() => {});
 }
-const APP_VERSION = 51;
+const APP_VERSION = 53;
 if ("serviceWorker" in navigator){
   const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded){ reloaded = true; location.reload(); } });
