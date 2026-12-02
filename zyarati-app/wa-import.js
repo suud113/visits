@@ -40,7 +40,7 @@
   function parseChat(text) {
     const msgs = [];
     for (let raw of text.split(/\r?\n/)) {
-      raw = raw.replace(/[‎‏‪-‮]/g, "");
+      raw = raw.replace(/[‎‏‪-‮]/g, "").replace(/\s*<[^<>]*(?:edited|تعديل|معدّلة|معدلة)[^<>]*>\s*$/i, "");
       const m = raw.match(LINE);
       if (m) {
         let [, d, mo, y, h, mi, ap, who, body] = m;
@@ -54,14 +54,14 @@
   const imgName = s => { const m = s.match(/([\w-]+\.(?:jpe?g|png|webp))/i); return m ? m[1] : null; };
 
   /** A clerk message that names one subscriber:
-   *  "85486" · "0700000353" (10 digits) · "الخريبة-353" · "سمر 944" · "353 الخريبة" */
+   *  "85486" · "95" · "0700000353" (10 digits) · "الخريبة-353" · "سمر 944" · "353 الخريبة" */
   const AR_WORDS = "[\u0600-\u06FF][\u0600-\u06FF\\s.]*?";
   const SEP = "\\s*[-–—_:/،,]?\\s*";
   const RX_TOWN_NUM = new RegExp("^(" + AR_WORDS + ")" + SEP + "(\\d{1,7}|\\d{10})$");
   const RX_NUM_TOWN = new RegExp("^(\\d{1,7})" + SEP + "(" + AR_WORDS + ")$");
   function parseLabel(tx) {
     const t = tx.replace(/\s+/g, " ").trim();
-    let m = t.match(/^(\d{4,7}|\d{10})$/), town = "", id;
+    let m = t.match(/^(\d{2,7}|\d{10})$/), town = "", id;
     if (m) id = m[1];
     else if ((m = t.match(RX_TOWN_NUM))) { town = m[1].trim(); id = m[2]; }
     else if ((m = t.match(RX_NUM_TOWN))) { id = m[1]; town = m[2].trim(); }
@@ -108,23 +108,34 @@
       if (m.date !== date || m.who !== clerk) continue;
       const tx = toLatin(m.text).trim(), img = imgName(tx);
       if (img) seq.push({ img });
-      else { const lb = parseLabel(tx); if (lb) seq.push({ lb }); }
+      else { const lb = parseLabel(tx); if (lb) seq.push({ lb }); else if (tx) seq.push({ note: tx }); }
     }
-    const newSub = lb => ({ id: lb.id, town: lb.town, townCode: lb.townCode, images: [], task: tasks[lb.id] || "", extraPhones: extraPhones[lb.id] || [], named: lb.named });
+    // the town of a bare number ("606") comes from the request that named it ("حاتم 606"), sent by anyone before
+    const townOf = {};
+    const lastIdx = msgs.reduce((a, m, i) => (m.date === date ? i : a), msgs.length - 1);
+    msgs.slice(0, lastIdx + 1).forEach(m => {
+      toLatin(m.text).split("\n").forEach(l => { const lb = parseLabel(l); if (lb && (lb.town || lb.townCode)) townOf[lb.id] = { town: lb.town, townCode: lb.townCode }; });
+    });
+    const newSub = lb => { const t = (!lb.town && !lb.townCode && townOf[lb.id]) || lb;
+      return { id: lb.id, town: t.town, townCode: t.townCode, images: [], task: tasks[lb.id] || "", extraPhones: extraPhones[lb.id] || [], named: lb.named, notes: [] }; };
+    // a clerk's remark next to a subscriber's images (e.g. "لا يوجد احداثيات ولا اراضي") stays with that subscriber
+    const isNote = tx => /[\u0600-\u06FF]/.test(tx) && tx.split(/\s+/).length >= 2;
     // two ways clerks work: the number first then its images, or the images first then the number under them
     const firstImg = seq.findIndex(x => x.img), firstLb = seq.findIndex(x => x.lb);
     const labelAfter = firstImg >= 0 && firstLb > firstImg;
     let subs = [];
     if (labelAfter) {
-      let pending = [];
+      let pending = [], pnotes = [];
       for (const x of seq) {
         if (x.img) pending.push(x.img);
-        else { const s = newSub(x.lb); s.images = pending; pending = []; subs.push(s); }
+        else if (x.note) { if (pending.length && isNote(x.note)) pnotes.push(x.note); }
+        else { const s = newSub(x.lb); s.images = pending; s.notes = pnotes; pending = []; pnotes = []; subs.push(s); }
       }
     } else {
       let cur = null;
       for (const x of seq) {
         if (x.img) { if (cur) cur.images.push(x.img); }
+        else if (x.note) { if (cur && cur.images.length && isNote(x.note)) cur.notes.push(x.note); }
         else { cur = newSub(x.lb); subs.push(cur); }
       }
     }

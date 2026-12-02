@@ -125,14 +125,15 @@
     for (let p = 0; p < W * H; p++) out[p] = m[p] && !bad[lab[p]] ? 1 : 0;
     return out;
   }
-  function wordBoxes(m, W, H, th) {
+  function wordBoxes(m, W, H, th, hmax) {
+    hmax = hmax || 1.8;
     const kw = Math.max(3, Math.round(0.8 * th)), kh = Math.max(1, Math.round(0.2 * th));
     m = dropLines(m, W, H, th);
     const d = dilateRect(m, W, H, kw, kh);
     const { comps } = components(d, W, H, 1);
     const out = [];
     for (const c of comps) {
-      if (c.h < 0.55 * th || c.h > 1.8 * th || c.w < 2 * th) continue;
+      if (c.h < 0.55 * th || c.h > hmax * th || c.w < 2 * th) continue;
       let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, n = 0;
       for (let y = c.y; y < c.y + c.h; y++) for (let x = c.x; x < c.x + c.w; x++) if (m[y * W + x]) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
       if (n >= 10) out.push([x0, y0, x1 - x0 + 1, y1 - y0 + 1]);
@@ -252,19 +253,20 @@
   const parseCoord = s => { const m = s.match(/^(3[1-6]),(\d{2,8})$/); return m ? parseFloat(m[1] + "." + m[2]) : null; };
   const parsePhone = s => (/^07[789]\d{7}$/.test(s) ? s : null);
 
-  function readGray(g, W, H) {
-    const m = binarize(g, W, H);
-    const { comps } = components(m, W, H);
-    const th = estimateH(comps);
+  function prep(g, W, H) { const m = binarize(g, W, H); const { comps } = components(m, W, H); return { m, th0: estimateH(comps) }; }
+  // opt.mult scales the expected digit height, opt.hmax lets taller boxes through (close-up photos)
+  function readGray(g, W, H, opt, pre) {
+    opt = opt || {}; pre = pre || prep(g, W, H);
+    const m = pre.m, th = pre.th0 * (opt.mult || 1);
     const lats = [], lngs = [], pad = roundEven(0.25 * th);
     let phones = [], nb = 0;
-    for (const [x, y, w, h] of wordBoxes(m, W, H, th)) {
+    for (const [x, y, w, h] of wordBoxes(m, W, H, th, opt.hmax)) {
       nb++;
       const box = [Math.max(0, x - pad), Math.max(0, y - pad), Math.min(W, x + w + pad), Math.min(H, y + h + pad)];
       const { img, W: Wt } = cropNorm(g, W, H, box);
       const { s, conf } = netRead(img, Wt), cy = y + h / 2;
       const v = parseCoord(s);
-      if (v !== null) { (v < 34 ? lats : lngs).push([v, cy]); continue; }
+      if (v !== null) { (v < 34 ? lats : lngs).push([v, cy, x + w / 2]); continue; }
       const p = parsePhone(s); if (p) phones.push([p, cy, conf]);
     }
     // subscriber screen (many fields, no coordinate table): only the approved mobile (top-most) counts;
@@ -272,18 +274,44 @@
     if (nb >= 50 && lats.length + lngs.length < 5 && phones.length) phones = [phones.reduce((a, b) => (b[1] < a[1] ? b : a))];
     // a table row whose X or Y lies outside Jordan (e.g. 33.8183 / 35.4908 placeholder) is dropped as a whole
     const badY = lats.filter(([v]) => !(v > 29 && v < 33.45)).concat(lngs.filter(([v]) => !(v > 34.8 && v < 39.4))).map(x => x[1]);
+    // two "latitudes" on one row (e.g. 30,0842 | 31,3516) is not a real row either
+    lats.forEach(a => { if (lats.some(b => b !== a && Math.abs(b[1] - a[1]) < 0.7 * th && Math.abs(b[2] - a[2]) > 2 * th)) badY.push(a[1]); });
+    lngs.forEach(a => { if (lngs.some(b => b !== a && Math.abs(b[1] - a[1]) < 0.7 * th && Math.abs(b[2] - a[2]) > 2 * th)) badY.push(a[1]); });
     const okRow = ([, y]) => !badY.some(b => Math.abs(b - y) < 0.7 * th);
-    return { lats: lats.filter(okRow), lngs: lngs.filter(okRow), phones, screen: nb >= 50 && lats.length + lngs.length < 5 };
+    // a value sitting in the other column (a misread Y that looks like an X) is dropped
+    const colX = a => median(a.map(p => p[2]));
+    const lx = lats.length >= 2 ? colX(lats) : null, gx = lngs.length >= 2 ? colX(lngs) : null;
+    const okLat = p => gx === null || Math.abs(p[2] - gx) >= 2 * th, okLng = p => lx === null || Math.abs(p[2] - lx) >= 2 * th;
+    return { lats: lats.filter(p => okRow(p) && okLat(p)), lngs: lngs.filter(p => okRow(p) && okLng(p)), phones, screen: nb >= 50 && lats.length + lngs.length < 5, th };
+  }
+  // close-ups (big digits) are missed at the normal size: when a photo gives nothing, or only X or only Y,
+  // read it again letting taller numbers through, and at a larger size, and merge what is found
+  function readBest(g, W, H) {
+    const pre = prep(g, W, H);
+    let r = readGray(g, W, H, null, pre);
+    const weak = x => hits(x) === 0 || (x.lats.length === 0) !== (x.lngs.length === 0);
+    if (!weak(r)) return r;
+    const tol = pre.th0, add = (A, B) => A.concat(B.filter(q => !A.some(p => p[0] === q[0] && Math.abs(p[1] - q[1]) < tol)));
+    for (const opt of [{ mult: 1, hmax: 2.4 }, { mult: 1.6, hmax: 2.4 }]) {
+      const b = readGray(g, W, H, opt, pre);
+      r = { lats: add(r.lats, b.lats), lngs: add(r.lngs, b.lngs), phones: add(r.phones, b.phones), screen: r.screen || b.screen, th: r.th };
+    }
+    if (r.screen && r.phones.length > 1) r.phones = [r.phones.reduce((a, b) => (b[1] < a[1] ? b : a))];
+    return r;
   }
   // read with the digit style that worked last; if nothing is found, try the other style and keep it if it finds more
   const hits = r => r.lats.length + r.lngs.length + r.phones.length;
   function readAuto(g, W, H) {
     const names = Object.keys(NETS); if (!names.includes(PREF)) PREF = names[0];
-    NET = NETS[PREF]; let r = readGray(g, W, H); r.script = PREF;
-    if (hits(r) === 0) for (const n of names) {
+    // a weak result (nothing, or only X or only Y — what the wrong digit style gives) is checked with the other style;
+    // the better one wins, and the preferred style changes only on a clean result
+    const weak = x => hits(x) === 0 || (x.lats.length === 0) !== (x.lngs.length === 0);
+    const score = x => hits(x) + (x.lats.length && x.lngs.length ? 5 : 0);
+    NET = NETS[PREF]; let r = readBest(g, W, H); r.script = PREF;
+    if (weak(r)) for (const n of names) {
       if (n === PREF) continue;
-      NET = NETS[n]; const r2 = readGray(g, W, H); r2.script = n;
-      if (hits(r2) > hits(r)) { r = r2; PREF = n; }
+      NET = NETS[n]; const r2 = readBest(g, W, H); r2.script = n;
+      if (score(r2) > score(r)) { r = r2; if (!weak(r2)) PREF = n; }
     }
     NET = NETS[PREF]; return r;
   }
@@ -333,5 +361,5 @@
     return { lat, lng, phones: mergePhones(ph), nLat: la.length, nLng: ln.length, unsure: lat !== null && (spread(la) || spread(ln)) };
   }
 
-  root.VisitReader = { binarize, components, estimateH, dropLines, wordBoxes, setNet, netRead, cropNorm, readGray, readAuto, resetScript, script: () => PREF, grayFromBlob, combine, pick, mergePhones, roundEven };
+  root.VisitReader = { binarize, components, estimateH, dropLines, wordBoxes, setNet, netRead, cropNorm, readGray, readBest, readAuto, resetScript, script: () => PREF, grayFromBlob, combine, pick, mergePhones, roundEven };
 })(typeof window !== "undefined" ? window : globalThis);
