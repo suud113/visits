@@ -10,7 +10,53 @@
     const buf = await new Response(new Blob([u8]).stream().pipeThrough(ds)).arrayBuffer();
     return new Uint8Array(buf);
   }
-  async function readZip(buffer) {
+  // A File/Blob is read lazily: only the end of the zip (its index) is loaded, and each file's bytes are
+  // read when asked for. A 300 MB chat export then costs a few hundred KB of memory instead of 300 MB.
+  async function readZip(src) {
+    if (!(typeof Blob !== "undefined" && src instanceof Blob)) return readZipBuffer(src);
+    const size = src.size, tailLen = Math.min(size, 65557 + 22);
+    const tail = new Uint8Array(await src.slice(size - tailLen).arrayBuffer()), tdv = new DataView(tail.buffer);
+    let e = -1;
+    for (let i = tail.length - 22; i >= 0; i--) if (tdv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+    if (e < 0) throw new Error("ليس ملف zip صالحاً");
+    let count = tdv.getUint16(e + 10, true), cdSize = tdv.getUint32(e + 12, true), cdOff = tdv.getUint32(e + 16, true);
+    if ((count === 0xFFFF || cdOff === 0xFFFFFFFF || cdSize === 0xFFFFFFFF) && e >= 20 && tdv.getUint32(e - 20, true) === 0x07064b50) {
+      const z64 = Number(tdv.getBigUint64(e - 12, true));                       // zip64 end record
+      const r = new DataView(await src.slice(z64, z64 + 56).arrayBuffer());
+      count = Number(r.getBigUint64(32, true)); cdSize = Number(r.getBigUint64(40, true)); cdOff = Number(r.getBigUint64(48, true));
+    }
+    const cd = new Uint8Array(await src.slice(cdOff, cdOff + cdSize).arrayBuffer()), dv = new DataView(cd.buffer);
+    const dec = new TextDecoder("utf-8"), files = {};
+    let p = 0;
+    for (let n = 0; n < count && p + 46 <= cd.length; n++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      const method = dv.getUint16(p + 10, true);
+      let csize = dv.getUint32(p + 20, true), usize = dv.getUint32(p + 24, true), lho = dv.getUint32(p + 42, true);
+      const nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+      const name = dec.decode(cd.subarray(p + 46, p + 46 + nlen));
+      // zip64 sizes / offset live in the extra field (id 0x0001), in this order, only for the 0xFFFFFFFF ones
+      for (let q = p + 46 + nlen, qe = q + xlen; q + 4 <= qe; ) {
+        const id = dv.getUint16(q, true), ln = dv.getUint16(q + 2, true);
+        if (id === 1) { let o = q + 4;
+          if (usize === 0xFFFFFFFF) { usize = Number(dv.getBigUint64(o, true)); o += 8; }
+          if (csize === 0xFFFFFFFF) { csize = Number(dv.getBigUint64(o, true)); o += 8; }
+          if (lho === 0xFFFFFFFF) { lho = Number(dv.getBigUint64(o, true)); } }
+        q += 4 + ln;
+      }
+      p += 46 + nlen + xlen + clen;
+      if (name.endsWith("/")) continue;
+      const at = lho, len = csize, m = method;
+      files[name.split("/").pop()] = { method: m, size: usize,
+        get: async () => {
+          const lh = new DataView(await src.slice(at, at + 30).arrayBuffer());
+          const start = at + 30 + lh.getUint16(26, true) + lh.getUint16(28, true);
+          const raw = new Uint8Array(await src.slice(start, start + len).arrayBuffer());
+          return m === 0 ? raw : inflateRaw(raw);
+        } };
+    }
+    return files;
+  }
+  async function readZipBuffer(buffer) {
     const u8 = new Uint8Array(buffer), dv = new DataView(buffer);
     let eocd = -1;
     for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) {

@@ -289,6 +289,9 @@
   function readBest(g, W, H) {
     const pre = prep(g, W, H);
     let r = readGray(g, W, H, null, pre);
+    // a subscriber screen (many fields, no coordinate table): only its mobile number counts, and the
+    // slow extra passes below never find coordinates on it
+    if (r.screen){ r.lats = []; r.lngs = []; return r; }
     const weak = x => hits(x) === 0 || (x.lats.length === 0) !== (x.lngs.length === 0);
     if (!weak(r)) return r;
     const tol = pre.th0, add = (A, B) => A.concat(B.filter(q => !A.some(p => p[0] === q[0] && Math.abs(p[1] - q[1]) < tol)));
@@ -305,9 +308,13 @@
     const names = Object.keys(NETS); if (!names.includes(PREF)) PREF = names[0];
     // a weak result (nothing, or only X or only Y — what the wrong digit style gives) is checked with the other style;
     // the better one wins, and the preferred style changes only on a clean result
-    const weak = x => hits(x) === 0 || (x.lats.length === 0) !== (x.lngs.length === 0);
-    const score = x => hits(x) + (x.lats.length && x.lngs.length ? 5 : 0);
+    // also weak: phone numbers read with low confidence (Arabic digits read by the Latin reader look like
+    // 0777101111 instead of 0777251666) — then the other reader is tried and the more confident one wins
+    const pairs = x => x.lats.length && x.lngs.length;
+    const weak = x => hits(x) === 0 || (x.lats.length === 0) !== (x.lngs.length === 0) || (!pairs(x) && x.phones.some(p => (p[2] || 0) < 0.8));
+    const score = x => x.phones.reduce((a, p) => a + Math.min(1, p[2] || 0), 0) + (pairs(x) ? x.lats.length + x.lngs.length + 5 : 0);
     NET = NETS[PREF]; let r = readBest(g, W, H); r.script = PREF;
+    if (r.screen && r.phones.length){ NET = NETS[PREF]; return r; }   // screen read fine with this digit style
     if (weak(r)) for (const n of names) {
       if (n === PREF) continue;
       NET = NETS[n]; const r2 = readBest(g, W, H); r2.script = n;

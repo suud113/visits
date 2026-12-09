@@ -1450,6 +1450,26 @@ function nearestOrder(stops){
   noC.forEach(s => { const ph = new Set(s.phones.map(p => p[0])); let at = -1; out.forEach((o, i) => { if (o.phones.some(p => ph.has(p[0]))) at = i; }); if (at >= 0) out.splice(at + 1, 0, s); else out.push(s); });
   return out;
 }
+// background readers for the WhatsApp import (falls back to this page if workers are unavailable)
+function readPool(){
+  if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined") return null;
+  const n = (navigator.hardwareConcurrency || 2) >= 6 ? 2 : 1, ws = [], wait = new Map(); let seq = 0, ok = true;
+  try { for (let i = 0; i < n; i++){ const w = new Worker("read-worker.js"); w.onmessage = e => { const f = wait.get(e.data.id); if (f){ wait.delete(e.data.id); f(e.data); } };
+    w.onerror = () => { ok = false; wait.forEach(f => f({ok: false})); wait.clear(); }; ws.push({w, busy: 0}); } } catch(e){ return null; }
+  const call = (x, msg) => new Promise(res => { const id = ++seq; wait.set(id, res); x.busy++; x.w.postMessage(Object.assign({id}, msg)); }).finally(() => x.busy--);
+  ws.forEach(x => call(x, {op: "reset"}));
+  return { size: n, close: () => ws.forEach(x => x.w.terminate()),
+    read: async blob => {
+      if (ok){ const x = ws.reduce((a, b) => (b.busy < a.busy ? b : a)); const r = await call(x, {op: "read", blob}); if (r.ok) return r; }
+      return readHere(blob);   // a worker failed: read this one here
+    } };
+}
+async function readHere(blob){
+  await loadReader();
+  const {g, W, H} = await VisitReader.grayFromBlob(blob);
+  const r = VisitReader.readAuto(g, W, H);
+  return {r, ref: await compress(blob, 1600, 0.8)};
+}
 async function importWhatsApp(file){
   const sh = $("#sheet");
   sh.innerHTML = `<h3>استيراد محادثة واتساب</h3><p class="hint" id="impMsg">جاري فتح الملف…</p>`;
@@ -1457,7 +1477,7 @@ async function importWhatsApp(file){
   let files, msgs, day;
   try {
     await loadReader();
-    files = await WAImport.readZip(await file.arrayBuffer());
+    files = await WAImport.readZip(file);   // reads only the parts it needs (big exports stay light)
     const txt = Object.keys(files).find(n => /\.txt$/i.test(n));
     if (!txt) throw new Error("لم يُعثر على نص المحادثة داخل الملف");
     msgs = WAImport.parseChat(new TextDecoder("utf-8").decode(await files[txt].get()));
@@ -1466,25 +1486,37 @@ async function importWhatsApp(file){
   const dates = day.dates.length ? day.dates : [day.date];
   const run = async () => {
     $("#impGo").disabled = true; $("#impProg").hidden = false;
-    const total = day.subs.reduce((a, s) => a + s.images.length, 0); let doneN = 0;
+    const total = day.subs.reduce((a, s) => a + s.images.length, 0); let doneN = 0, cancelled = false;
+    $("#closeSh").textContent = "إيقاف"; $("#closeSh").onclick = () => { cancelled = true; $("#impMsg").textContent = "جاري الإيقاف…"; };
     if (data && data.stops) for (const s of data.stops) for (const k of (s.refs || [])) await IDB.del(k).catch(()=>{});
-    const stops = []; VisitReader.resetScript();
-    for (const sub of day.subs){
+    // every photo is read in the background (1–2 workers), so the screen never freezes
+    const jobs = []; day.subs.forEach((sub, si) => sub.images.forEach((name, ii) => jobs.push({si, ii, name})));
+    const got = day.subs.map(s => s.images.map(() => null));
+    const pool = readPool();
+    if (!pool) VisitReader.resetScript();
+    const one = async job => {
+      const f = files[job.name]; if (!f) return;
+      const blob = new Blob([await f.get()], {type: "image/jpeg"});
+      got[job.si][job.ii] = pool ? await pool.read(blob) : await readHere(blob);
+    };
+    let next = 0;
+    const lane = async () => { while (!cancelled && next < jobs.length){ const j = jobs[next++];
+      try { await one(j); } catch(e){ console.warn(e); }
+      doneN++; $("#impProg i").style.width = (doneN / total * 100) + "%";
+      $("#impMsg").textContent = `جاري قراءة الصور (${doneN} من ${total})…`; } };
+    $("#impMsg").textContent = `جاري قراءة الصور (0 من ${total})…`;
+    await Promise.all(Array.from({length: pool ? pool.size : 1}, lane));
+    if (pool) pool.close();
+    if (cancelled){ closeSheet(); toast("انلغى الاستيراد"); return; }
+    const stops = [];
+    for (const [si, sub] of day.subs.entries()){
       const reads = [], refs = [];
-      for (const name of sub.images){
-        $("#impMsg").textContent = `جاري قراءة صور المشترك ${sub.id} (${doneN + 1} من ${total})…`;
-        await new Promise(r => setTimeout(r, 0));
-        const f = files[name];
-        if (f){
-          try {
-            const blob = new Blob([await f.get()], {type: "image/jpeg"});
-            const {g, W, H} = await VisitReader.grayFromBlob(blob);
-            reads.push(VisitReader.readAuto(g, W, H));
-            const c = await compress(blob, 1600, 0.8);
-            const k = "ref|" + day.date + "|" + sub.id + "|" + refs.length; await IDB.put(k, {blob: c.blob, w: c.w, h: c.h}); refs.push(k);
-          } catch(e){ console.warn(e); }
-        }
-        doneN++; $("#impProg i").style.width = (doneN / total * 100) + "%";
+      for (const res of got[si]){
+        if (!res) continue;
+        reads.push(res.r);
+        const k = "ref|" + day.date + "|" + sub.id + "|" + refs.length;
+        const rb = res.ref.blob || new Blob([res.ref.buf], {type: "image/jpeg"});
+        try { await IDB.put(k, {blob: rb, w: res.ref.w, h: res.ref.h}); refs.push(k); } catch(e){ console.warn(e); }
       }
       // town from the clerk's label ("الخريبة-353") or from a 10-digit number
       const code = sub.townCode ? parseInt(sub.townCode, 10) : townByName(sub.town);
@@ -1793,7 +1825,7 @@ function checkAccount(){
     toast("حسابك موقوف — التطبيق لم يعد متاحاً على هذا الهاتف");
   }).catch(() => {});
 }
-const APP_VERSION = 57;
+const APP_VERSION = 58;
 if ("serviceWorker" in navigator){
   const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded){ reloaded = true; location.reload(); } });
