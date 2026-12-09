@@ -36,11 +36,12 @@
   }
 
   // ---------- chat text parser ----------
-  const LINE = /^‎?\[?(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm]|ص|م)?\]?\s*[-–]?\s*([^:]+?):\s(.*)$/;
+  const LINE = /^‎?\[?(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4})[,،]?\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm]|ص|م)?\]?\s*[-–]?\s*([^:]+?):\s(.*)$/;
   function parseChat(text) {
     const msgs = [];
     for (let raw of text.split(/\r?\n/)) {
-      raw = raw.replace(/[‎‏‪-‮]/g, "").replace(/\s*<[^<>]*(?:edited|تعديل|معدّلة|معدلة)[^<>]*>\s*$/i, "");
+      // a phone set to Arabic exports "٣/١٢/٢٠٢٦، ٨:٠٩ ص - …" (Arabic digits and comma)
+      raw = toLatin(raw).replace(/[‎‏‪-‮؜]/g, "").replace(/\s*<[^<>]*(?:edited|تعديل|معدّلة|معدلة)[^<>]*>\s*$/i, "");
       const m = raw.match(LINE);
       if (m) {
         let [, d, mo, y, h, mi, ap, who, body] = m;

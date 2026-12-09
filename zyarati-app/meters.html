@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16263F">
+<title>كشف العدادات</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:"Plex";src:url(plex-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Plex";src:url(plex-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Plex";src:url(plex-700.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{
+  color-scheme:light;
+  --bg:#F3F1EC; --surface:#FFFFFF; --surface-2:#F8F6F2; --ink:#131A26; --muted:#6A6E78; --line:#E6E1D8; --line-2:#EFEBE4;
+  --accent:#16263F; --accent-ink:#FFFFFF; --accent-soft:#EAEEF5;
+  --gold:#C9A45C; --gold-deep:#8A6726; --gold-soft:#F7F0E1; --gold-line:#E6D3A9;
+  --hdr-1:#1D3558; --hdr-2:#0A1526;
+  --warn:#8A5A00; --warn-bg:#FFF6E3; --warn-line:#F0D496;
+  --done:#2B7A4F; --done-bg:#ECF5EF; --done-line:#BFE0CB;
+  --danger:#B42318; --danger-bg:#FDECEA; --danger-line:#F4C3BD;
+  --shadow:0 1px 2px rgba(19,26,38,.04),0 8px 24px rgba(19,26,38,.07);
+  --sans:"Plex",system-ui,-apple-system,"Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;
+  --mono:"Plex",ui-monospace,"Roboto Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme:dark;
+    --bg:#0A0F17; --surface:#121925; --surface-2:#172031; --ink:#E8ECF2; --muted:#98A2B3; --line:#243044; --line-2:#1B2434;
+    --accent:#D8B46A; --accent-ink:#171204; --accent-soft:#272113;
+    --gold:#D8B46A; --gold-deep:#E6C888; --gold-soft:#231E12; --gold-line:#4A3D20;
+    --hdr-1:#172A45; --hdr-2:#060B14;
+    --warn:#F2C063; --warn-bg:#2A2112; --warn-line:#5A4418;
+    --done:#7CCB9C; --done-bg:#12261B; --done-line:#24543A;
+    --danger:#F28B82; --danger-bg:#3A1714; --danger-line:#6A2A24;
+    --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:620px;margin:0 auto;padding:14px 16px calc(40px + env(safe-area-inset-bottom,0px))}
+header{position:relative;display:flex;align-items:center;gap:11px;margin:calc(-14px - env(safe-area-inset-top,0px)) -16px 0;padding:calc(18px + env(safe-area-inset-top,0px)) 16px 46px;color:#fff;border-radius:0 0 26px 26px;background:radial-gradient(120% 90% at 85% 0%,var(--hdr-1),var(--hdr-2))}
+header .t{flex:1;min-width:0}
+header h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.2px}
+header .sub{margin:0;color:rgba(255,255,255,.72);font-size:14px}
+.hbtn{flex:none;display:inline-grid;place-items:center;width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(216,180,106,.4);color:#fff;text-decoration:none}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:14px 16px;margin-top:14px}
+.stats{margin-top:-30px;position:relative;display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:12px 6px}
+.stats b{display:block;font-size:26px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.stats span{color:var(--muted);font-size:13px}
+.stats .ok b{color:var(--done)}
+.bar{grid-column:1/-1;height:6px;border-radius:6px;background:var(--line-2);margin:10px 8px 2px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--done);border-radius:6px;transition:width .3s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;box-shadow:inset 0 -2px 0 var(--gold)}
+.btn.big{width:100%;min-height:64px;font-size:19px;border-radius:18px;margin-top:14px}
+.btn.danger{color:var(--danger);border-color:var(--danger-line);background:var(--danger-bg)}
+.btn.sm{min-height:40px;padding:6px 12px;font-size:14px;border-radius:12px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+.row3 .btn{flex-direction:column;gap:2px;font-size:13px;min-height:64px;padding:8px 4px}
+h2{font-size:17px;margin:22px 2px 0;display:flex;align-items:center;gap:8px}
+h2 small{color:var(--muted);font-weight:400;font-size:13px}
+.hint{color:var(--muted);font-size:14px;margin:6px 2px 0}
+.search{width:100%;margin-top:12px;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;padding:8px 14px;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.list{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.it{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:9px 12px;cursor:pointer;text-align:start;font:inherit;color:inherit;width:100%}
+.it .n{font-family:var(--mono);font-size:18px;font-weight:600;direction:ltr;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+.it .m{color:var(--muted);font-size:13px;margin-inline-start:auto;text-align:end}
+.it.done{background:var(--done-bg);border-color:var(--done-line)}
+.it.done .n{color:var(--done)}
+.it.unsure{border-color:var(--warn-line);background:var(--warn-bg)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--line);flex:none}
+.it.done .dot{background:var(--done)}
+.it.unsure .dot{background:var(--warn)}
+.empty{text-align:center;color:var(--muted);padding:26px 10px;border:1.5px dashed var(--gold-line);border-radius:18px;margin-top:14px;background:var(--surface)}
+.more{width:100%;margin-top:8px}
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(6,11,20,.55);z-index:40}
+.sheet{position:fixed;inset-inline:0;bottom:0;z-index:41;max-height:92vh;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom,0px));max-width:620px;margin:0 auto}
+.sheet h3{margin:0 0 10px;font-size:19px;display:flex;align-items:center;gap:8px}
+.sheet h3 .x{margin-inline-start:auto}
+.sheet textarea,.sheet input[type=text]{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;padding:10px 12px}
+.sheet textarea{min-height:160px;direction:ltr;text-align:right;font-family:var(--mono)}
+.crop{display:block;width:100%;border-radius:10px;border:1px solid var(--line);background:#fff;margin-top:8px}
+.pageimg{position:relative;margin-top:8px}
+.pageimg img{display:block;width:100%;border-radius:10px}
+.pageimg canvas{position:absolute;inset:0;width:100%;height:100%}
+.rv{display:flex;gap:8px;align-items:center;margin-top:8px}
+.rv input{flex:1;direction:ltr;font-family:var(--mono)!important;font-size:18px!important;letter-spacing:.5px}
+.rv .del{flex:none}
+.note{border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px}
+.note.warn{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-line)}
+.note.ok{background:var(--done-bg);color:var(--done);border:1px solid var(--done-line)}
+.prog{margin-top:12px;height:8px;border-radius:8px;background:var(--line-2);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
+/* scanner */
+#scan{position:fixed;inset:0;z-index:50;background:#000;color:#fff;display:flex;flex-direction:column}
+#scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#scan .top{position:relative;z-index:2;display:flex;gap:10px;align-items:center;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 10px;background:linear-gradient(rgba(0,0,0,.6),transparent)}
+#scan .top .t{flex:1;font-weight:600}
+.sbtn{display:inline-grid;place-items:center;width:48px;height:48px;border-radius:50%;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.3);color:#fff}
+.sbtn[aria-pressed="true"]{background:#F3D896;color:#171204}
+.guide{position:absolute;z-index:1;left:8%;right:8%;top:34%;height:22%;border:3px solid rgba(255,255,255,.85);border-radius:16px;box-shadow:0 0 0 100vmax rgba(0,0,0,.28)}
+.guide.hit{border-color:#5BD08A}
+.guide.miss{border-color:#FF6B5E}
+#scan .bottom{position:absolute;z-index:2;inset-inline:0;bottom:0;padding:12px 14px calc(16px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(0,0,0,.75) 30%)}
+.res{border-radius:18px;padding:14px 16px;background:#fff;color:#131A26;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.res .k{font-size:22px;font-weight:700;display:flex;align-items:center;gap:8px}
+.res .num{font-family:var(--mono);font-size:20px;direction:ltr;text-align:right;letter-spacing:.5px;margin-top:2px}
+.res .tx{font-size:14px;color:#545B66}
+.res.in{background:#E8F6EE;border:2px solid #2B7A4F}.res.in .k{color:#1F6B42}
+.res.out{background:#FDECEA;border:2px solid #B42318}.res.out .k{color:#B42318}
+.res.near{background:#FFF6E3;border:2px solid #C98A00}.res.near .k{color:#8A5A00}
+.res.again{background:#FFF6E3;border:2px solid #C98A00}.res.again .k{color:#8A5A00}
+.res .crop{border-color:rgba(0,0,0,.12)}
+.res .acts{display:flex;gap:8px;margin-top:10px}
+.res .acts .btn{flex:1;min-height:44px}
+.sess{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.sess span{font-family:var(--mono);font-size:13px;direction:ltr;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25)}
+.sess span.in{background:#2B7A4F;border-color:#5BD08A}
+.sess span.near{background:#8A5A00;border-color:#F2C063}
+.shint{text-align:center;font-size:15px;color:rgba(255,255,255,.85);margin-bottom:8px}
+.toast{position:fixed;z-index:60;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#16263F;color:#fff;border:1px solid rgba(216,180,106,.45);padding:10px 18px;border-radius:14px;font-size:15px;max-width:90vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="hbtn" href="./" aria-label="رجوع لزياراتي"><svg class="ic" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></a>
+    <div class="t">
+      <h1>كشف العدادات</h1>
+      <p class="sub" id="sub">—</p>
+    </div>
+  </header>
+
+  <div class="card stats" id="stats"></div>
+
+  <button class="btn primary big" id="scanBtn" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></svg> امسح عداد</button>
+  <div class="row2">
+    <button class="btn" id="photoBtn" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg> صوّر عداد</button>
+    <button class="btn" id="typeBtn" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg> اكتب رقم</button>
+  </div>
+
+  <h2>الكشف <small id="listInfo"></small></h2>
+  <div class="row3">
+    <button class="btn" id="pageCamBtn" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg> صوّر صفحة</button>
+    <button class="btn" id="pageGalBtn" type="button"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg> صفحة من المعرض</button>
+    <button class="btn" id="pasteBtn" type="button"><svg class="ic" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> الصق أرقام</button>
+  </div>
+  <input class="search" id="q" type="search" inputmode="numeric" placeholder="دوّر على رقم عداد (أو آخر كم رقم)">
+  <div class="chips" id="filters">
+    <button class="chip" data-f="left" aria-pressed="true" type="button">الباقي</button>
+    <button class="chip" data-f="done" aria-pressed="false" type="button">انفحص</button>
+    <button class="chip" data-f="unsure" aria-pressed="false" type="button">بدّه تأكيد</button>
+    <button class="chip" data-f="all" aria-pressed="false" type="button">الكل</button>
+  </div>
+  <div class="list" id="list"></div>
+  <button class="btn danger more" id="newBtn" type="button" hidden>ابدأ كشف جديد</button>
+
+  <input type="file" id="pageCamIn" accept="image/*" capture="environment" hidden>
+  <input type="file" id="pageGalIn" accept="image/*" multiple hidden>
+  <input type="file" id="meterIn" accept="image/*" capture="environment" hidden>
+</div>
+
+<div id="scan" hidden>
+  <video id="vid" playsinline muted></video>
+  <div class="guide" id="guide"></div>
+  <div class="top">
+    <button class="sbtn" id="scanClose" type="button" aria-label="سكّر"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    <div class="t" id="scanTitle">وجّه الكاميرا على باركود العداد</div>
+    <button class="sbtn" id="torchBtn" type="button" aria-pressed="false" aria-label="الفلاش" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg></button>
+  </div>
+  <div class="bottom">
+    <div class="sess" id="sess"></div>
+    <div id="scanRes"><div class="shint">الباركود اللي فوق «No.» أو فوق رقم العداد</div></div>
+  </div>
+</div>
+
+<script src="meter-reader.js"></script>
+<script>
+"use strict";
+// ---------- access: only after signing in to زياراتي on this phone ----------
+(() => { let c = null; try { c = JSON.parse(localStorage.getItem("visits.cfg.v1") || "null"); } catch(e){}
+  if (!c || !c.url || !c.name || !c.key || c.out) location.replace("./"); })();
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const AR = "٠١٢٣٤٥٦٧٨٩", toLatin = s => String(s).replace(/[٠-٩]/g, d => AR.indexOf(d)).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+const METER = /^20[0-3]\d{7}$/;                  // the company's meter numbers: 20 + year + serial (10 digits)
+const isMeterLike = s => /^\d{7,12}$/.test(s) && !/^89/.test(s);
+const ham = (a, b) => { if (a.length !== b.length) return 9; let d = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d++; return d; };
+const hhmm = t => new Date(t).toLocaleTimeString("ar-JO-u-nu-latn", {hour: "numeric", minute: "2-digit"});
+let toastT; function toast(m, ms){ let t = $(".toast"); if (!t){ t = document.createElement("div"); t.className = "toast"; document.body.append(t); } t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, ms || 2600); }
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch(e){} };
+
+// ---------- storage (IndexedDB, all on this phone) ----------
+const DB = (() => {
+  let dbp;
+  const db = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open("meters", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  const tx = (mode, fn) => db().then(d => new Promise((res, rej) => { const t = d.transaction("kv", mode), s = t.objectStore("kv"), q = fn(s); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }));
+  return { get: k => tx("readonly", s => s.get(k)), put: (k, v) => tx("readwrite", s => s.put(v, k)), del: k => tx("readwrite", s => s.delete(k)), keys: () => tx("readonly", s => s.getAllKeys()) };
+})();
+// L = {items:[{n, alt:[], p:pageId, b:[x,y,w,h] (0..1 of the page), c, src, v:time|null, r:row}], pages:[{id, w, h, at}], at}
+let L = {items: [], pages: [], at: Date.now()};
+let byNum = new Map();
+const index = () => { byNum = new Map(); L.items.forEach(it => { byNum.set(it.n, it); (it.alt || []).forEach(a => { if (!byNum.has(a)) byNum.set(a, it); }); }); };
+const save = () => { index(); return DB.put("list", L).catch(e => toast("ما قدرت أحفظ: " + e.message)); };
+
+// ---------- crops of the list photo (shows the whole row, so the address can be checked too) ----------
+const pageURL = new Map();
+async function pageSrc(id){ if (pageURL.has(id)) return pageURL.get(id); const b = await DB.get("pg:" + id); const u = b ? URL.createObjectURL(b) : ""; pageURL.set(id, u); return u; }
+async function rowCrop(it){
+  if (!it || !it.p || !it.b) return "";
+  const pg = L.pages.find(p => p.id === it.p), src = await pageSrc(it.p); if (!pg || !src) return "";
+  const img = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); if (!img) return "";
+  // the meter cell and the start of its address (the address column is to its right on the printed list)
+  const [x, y, w, h] = it.b, W = img.naturalWidth, H = img.naturalHeight;
+  const x0 = Math.max(0, (x - w * 0.25) * W), x1 = Math.min(W, (x + w * 2.7) * W);
+  const y0 = Math.max(0, (y - h * 0.75) * H), y1 = Math.min(H, (y + h * 1.75) * H);
+  const cv = document.createElement("canvas"), sw = x1 - x0, sh = y1 - y0, sc = Math.min(2, 900 / sw);
+  cv.width = Math.round(sw * sc); cv.height = Math.round(sh * sc);
+  const ctx = cv.getContext("2d"); ctx.drawImage(img, x0, y0, sw, sh, 0, 0, cv.width, cv.height);
+  ctx.strokeStyle = "#E0A100"; ctx.lineWidth = 3; ctx.strokeRect((x * W - x0 - 4) * sc, (y * H - y0 - 3) * sc, (w * W + 8) * sc, (h * H + 6) * sc);
+  return cv.toDataURL("image/jpeg", .8);
+}
+
+// ---------- main screen ----------
+let filter = "left", shown = 60;
+function render(){
+  const n = L.items.length, done = L.items.filter(i => i.v).length;
+  $("#sub").textContent = n ? `${new Date(L.at).toLocaleDateString("en-GB")} · ${L.pages.length} صفحة` : "ابدأ بتصوير صفحات الكشف";
+  $("#stats").innerHTML = `<div><b>${n}</b><span>بالكشف</span></div><div class="ok"><b>${done}</b><span>انفحص</span></div><div><b>${n - done}</b><span>باقي</span></div>
+    <div class="bar"><i style="width:${n ? Math.round(done * 100 / n) : 0}%"></i></div>`;
+  const uns = L.items.filter(i => i.u && !i.v).length;
+  $("#listInfo").textContent = n ? `· ${n} رقم${uns ? ` · ${uns} بدهم تأكيد` : ""}` : "";
+  $("#newBtn").hidden = !n;
+  document.querySelectorAll("#filters .chip").forEach(c => c.setAttribute("aria-pressed", c.dataset.f === filter));
+  const q = toLatin($("#q").value).replace(/\D/g, "");
+  let items = L.items.slice();
+  if (q) items = items.filter(i => i.n.includes(q) || (i.alt || []).some(a => a.includes(q)));
+  else if (filter === "left") items = items.filter(i => !i.v);
+  else if (filter === "done") items = items.filter(i => i.v).sort((a, b) => b.v - a.v);
+  else if (filter === "unsure") items = items.filter(i => i.u);
+  const pgNo = id => L.pages.findIndex(p => p.id === id) + 1;
+  let html = items.slice(0, shown).map(i => `<button class="it${i.v ? " done" : i.u ? " unsure" : ""}" data-n="${i.n}" type="button"><span class="dot"></span><span class="n">${i.n}</span>
+      <span class="m">${i.v ? "انفحص " + hhmm(i.v) : i.u ? "بدّه تأكيد" : ""}${i.p ? `<br>ص${pgNo(i.p)} · سطر ${i.r || "?"}` : i.src === "paste" ? "<br>ملصوق" : "<br>يدوي"}</span></button>`).join("");
+  if (!items.length){
+    html = n ? `<div class="empty">${q ? (q.length >= 7 && METER.test(q) ? `الرقم ${q} مش بالكشف.<br><button class="btn sm" id="addQ" type="button" style="margin-top:10px">أضفه للكشف</button>` : "ما في رقم بهالشكل") : filter === "left" ? "خلصت كل الكشف 👏" : "ما في إشي هون"}</div>`
+             : `<div class="empty">صوّر صفحات الكشف (كل صفحة لحال، مسطّحة وواضحة)، والتطبيق بيقرأ أرقام العدادات منها.</div>`;
+  }
+  if (items.length > shown) html += `<button class="btn more" id="moreBtn" type="button">اعرض كمان (${items.length - shown})</button>`;
+  $("#list").innerHTML = html;
+  const add = $("#addQ"); if (add) add.onclick = () => { addManual(q); $("#q").value = ""; render(); };
+  const more = $("#moreBtn"); if (more) more.onclick = () => { shown += 100; render(); };
+}
+$("#q").oninput = () => { shown = 60; render(); };
+$("#filters").onclick = e => { const c = e.target.closest(".chip"); if (!c) return; filter = c.dataset.f; shown = 60; render(); };
+$("#list").onclick = e => { const b = e.target.closest(".it"); if (b) openItem(b.dataset.n); };
+function addManual(n, src){
+  if (byNum.has(n)) return byNum.get(n);
+  const it = {n, alt: [], c: 1, src: src || "manual", v: null};
+  L.items.push(it); save(); return it;
+}
+
+// ---------- sheet ----------
+function sheet(html){ closeSheet(); const s = document.createElement("div"); s.className = "scrim"; s.onclick = closeSheet; const d = document.createElement("div"); d.className = "sheet"; d.innerHTML = html; document.body.append(s, d); d.querySelectorAll(".x").forEach(b => b.onclick = closeSheet); return d; }
+function closeSheet(){ document.querySelectorAll(".scrim,.sheet").forEach(e => e.remove()); }
+const X = `<button class="btn sm x" type="button">سكّر</button>`;
+
+async function openItem(n){
+  const it = byNum.get(n); if (!it) return;
+  const d = sheet(`<h3>عداد ${esc(it.n)} ${X}</h3>
+    ${it.p ? `<div id="cropBox" class="hint">جاري عرض السطر من الكشف…</div>` : ""}
+    ${it.u ? `<div class="note warn">القراءة من الصورة مش أكيدة — قارن الرقم بالصورة وصلّحه إذا لزم.${(it.alt || []).length ? `<br>قراءات تانية: <b dir="ltr">${it.alt.map(esc).join(" / ")}</b>` : ""}</div>` : ""}
+    <div class="rv"><input type="text" id="numEd" inputmode="numeric" value="${esc(it.n)}"><button class="btn sm" id="numSave" type="button">حفظ الرقم</button></div>
+    ${it.v ? `<div class="note ok">انفحص الساعة ${hhmm(it.v)}</div>` : ""}
+    <div class="row2"><button class="btn" id="tg" type="button">${it.v ? "رجّعه «مش منفحص»" : "علّمه «انفحص»"}</button><button class="btn danger" id="rm" type="button">احذفه من الكشف</button></div>`);
+  if (it.p){ const u = await rowCrop(it); const cb = d.querySelector("#cropBox"); if (cb) cb.outerHTML = u ? `<img class="crop" src="${u}" alt="">` : ""; }
+  d.querySelector("#numSave").onclick = () => {
+    const v = toLatin(d.querySelector("#numEd").value).replace(/\D/g, "");
+    if (!/^\d{7,12}$/.test(v)) return toast("الرقم لازم يكون أرقام بس (10 خانات عادةً)");
+    if (v !== it.n && byNum.has(v) && byNum.get(v) !== it) return toast("هالرقم موجود بالكشف أصلاً");
+    if (v !== it.n){ it.alt = [...new Set([it.n, ...(it.alt || [])])].filter(a => a !== v).slice(0, 3); it.n = v; }
+    it.u = false; save(); closeSheet(); render(); toast("انحفظ ✓");
+  };
+  d.querySelector("#tg").onclick = () => { it.v = it.v ? null : Date.now(); save(); closeSheet(); render(); };
+  d.querySelector("#rm").onclick = () => { if (!confirm("أحذف " + it.n + " من الكشف؟")) return; L.items = L.items.filter(x => x !== it); save(); closeSheet(); render(); };
+}
+
+$("#newBtn").onclick = async () => {
+  if (!confirm("بدك تمسح الكشف الحالي كامل (الأرقام وصور الصفحات) وتبدأ كشف جديد؟")) return;
+  for (const p of L.pages) await DB.del("pg:" + p.id).catch(() => {});
+  pageURL.forEach(u => u && URL.revokeObjectURL(u)); pageURL.clear();
+  L = {items: [], pages: [], at: Date.now()}; await save(); render(); toast("تمام — كشف جديد");
+};
+
+// ---------- paste numbers (from Excel / WhatsApp) ----------
+$("#pasteBtn").onclick = () => {
+  const d = sheet(`<h3>الصق أرقام العدادات ${X}</h3><p class="hint" style="margin-top:0">انسخ عمود «رقم العداد» من ملف (Excel) أو من رسالة والصقه هون. بآخذ كل رقم عداد (10 خانات بيبلّش بـ20).</p>
+    <textarea id="pasteTx" placeholder="2024434860&#10;2021025103&#10;…"></textarea><button class="btn primary big" id="pasteGo" type="button">أضف للكشف</button>`);
+  d.querySelector("#pasteGo").onclick = () => {
+    const nums = [...new Set((toLatin(d.querySelector("#pasteTx").value).match(/\d+/g) || []).filter(x => METER.test(x)))];
+    let added = 0; nums.forEach(x => { if (!byNum.has(x)){ addManual(x, "paste"); added++; } });
+    closeSheet(); render(); toast(nums.length ? `انضاف ${added} رقم${nums.length - added ? ` (${nums.length - added} كانوا موجودين)` : ""}` : "ما لقيت أرقام عدادات بالنص");
+  };
+};
+
+// ---------- reading list pages ----------
+let readerP = null;
+function loadReader(){
+  return readerP || (readerP = fetch("model-paper.json").then(r => { if (!r.ok) throw new Error("model"); return r.json(); }).then(m => DigitReader.setNet(m, "paper"))
+    .catch(e => { readerP = null; throw e; }));
+}
+async function grayOf(bmp, maxSide){
+  const sc = Math.min(1, maxSide / Math.max(bmp.width, bmp.height)), W = Math.round(bmp.width * sc), H = Math.round(bmp.height * sc);
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d"); ctx.drawImage(bmp, 0, 0, W, H);
+  const d = ctx.getImageData(0, 0, W, H).data, g = new Float32Array(W * H);
+  for (let i = 0, j = 0; i < g.length; i++, j += 4) g[i] = Math.round(0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2]);
+  return {g, W, H};
+}
+const tick = () => new Promise(r => setTimeout(r, 20));
+// several passes (sizes / box rules); readings of the same cell are merged by position and voted
+const PASSES = [[1600, {}], [1600, {hmax: 2.4}], [2000, {}], [2000, {hmax: 2.4}], [1300, {hmax: 2.4}]];
+async function readPage(bmp, onProg){
+  await loadReader();
+  const cands = [];
+  for (let k = 0; k < PASSES.length; k++){
+    const [ms, opt] = PASSES[k]; onProg && onProg(k / PASSES.length); await tick();
+    const {g, W, H} = await grayOf(bmp, ms);
+    for (const r of DigitReader.readPaper(g, W, H, Object.assign({style: "paper"}, opt))){
+      let d = r.text.replace(/\D/g, ""), conf = r.conf;
+      if (!METER.test(d)){
+        // a pen mark or a line piece glued to the end: keep the first 10 digits, as a weak reading
+        if (/^20[0-3]\d{8,10}$/.test(d)){ d = d.slice(0, 10); conf *= 0.5; } else continue;
+      }
+      const [x, y, w, h] = r.box;
+      cands.push({d, conf, x: x / W, y: y / H, w: w / W, h: h / H});
+    }
+  }
+  onProg && onProg(1);
+  // cluster by position (same cell)
+  const cl = [];
+  for (const c of cands){
+    const cy = c.y + c.h / 2, cx = c.x + c.w / 2;
+    const m = cl.find(k => Math.abs(k.cy - cy) < 0.55 * k.h && Math.abs(k.cx - cx) < 0.5 * k.w);
+    if (m){ m.list.push(c); } else cl.push({cy, cx, h: c.h, w: c.w, list: [c], box: [c.x, c.y, c.w, c.h]});
+  }
+  const out = [];
+  for (const k of cl){
+    const score = new Map(), best = new Map();
+    k.list.forEach(c => { score.set(c.d, (score.get(c.d) || 0) + c.conf); best.set(c.d, Math.max(best.get(c.d) || 0, c.conf)); });
+    const order = [...score.keys()].sort((a, b) => score.get(b) - score.get(a)), n = order[0];
+    const top = k.list.filter(c => c.d === n).sort((a, b) => b.conf - a.conf)[0];
+    const votes = k.list.filter(c => c.d === n).length;
+    const unsure = order.length > 1 || best.get(n) < 0.9 || votes < 2;
+    out.push({n, alt: order.slice(1, 4), c: best.get(n), u: unsure, b: [top.x, top.y, top.w, top.h]});
+  }
+  // same number in two cells (rare): keep the stronger one
+  const seen = new Map(); for (const o of out){ const p = seen.get(o.n); if (!p || o.c > p.c) seen.set(o.n, o); }
+  const res = [...seen.values()].sort((a, b) => a.b[1] - b.b[1]);
+  res.forEach((o, i) => o.r = i + 1);
+  return res;
+}
+
+async function addPages(files){
+  for (let fi = 0; fi < files.length; fi++){
+    const f = files[fi];
+    const d = sheet(`<h3>قراءة الصفحة${files.length > 1 ? ` ${fi + 1} من ${files.length}` : ""}</h3><p class="hint" id="rpMsg">جاري القراءة…</p><div class="prog"><i id="rpBar"></i></div>`);
+    let bmp;
+    try { bmp = await createImageBitmap(f, {imageOrientation: "from-image"}); } catch(e){ try { bmp = await createImageBitmap(f); } catch(e2){ closeSheet(); toast("ما قدرت أفتح الصورة"); continue; } }
+    // keep a copy of the page (for the row crops)
+    const sc = Math.min(1, 2200 / Math.max(bmp.width, bmp.height)), cv = document.createElement("canvas");
+    cv.width = Math.round(bmp.width * sc); cv.height = Math.round(bmp.height * sc); cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+    const blob = await new Promise(r => cv.toBlob(r, "image/jpeg", .85));
+    let rows;
+    try { rows = await readPage(bmp, p => { const b = d.querySelector("#rpBar"); if (b) b.style.width = Math.round(p * 100) + "%"; }); }
+    catch(e){ closeSheet(); toast("صار خطأ بالقراءة: " + e.message); continue; }
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const ok = await reviewPage(d, rows, blob, cv.width, cv.height, fi + 1 < files.length);
+    if (!ok) continue;
+    await DB.put("pg:" + id, blob);
+    L.pages.push({id, w: cv.width, h: cv.height, at: Date.now()});
+    let added = 0, dup = 0;
+    for (const r of ok){
+      if (byNum.has(r.n)){ dup++; continue; }
+      L.items.push({n: r.n, alt: r.alt, c: r.c, u: r.u, b: r.b, p: id, r: r.r, src: "ocr", v: null}); byNum.set(r.n, L.items[L.items.length - 1]); added++;
+    }
+    await save(); render();
+    toast(`انضاف ${added} رقم من الصفحة${dup ? ` (${dup} مكررين)` : ""}`);
+  }
+}
+// shows the page with a box on every number read, so a row with no box (not read) stands out
+function reviewPage(d, rows, blob, W, H, moreAfter){
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(blob), uns = rows.filter(r => r.u);
+    d.innerHTML = `<h3>قرأت ${rows.length} رقم عداد ${X}</h3>
+      <p class="hint" style="margin-top:0">كل رقم انقرأ عليه مربع <b style="color:#2B7A4F">أخضر</b> (أو <b style="color:#C98A00">أصفر</b> إذا مش أكيد). <b>أي سطر بلا مربع ما انقرأ</b> — أضفه تحت.</p>
+      <div class="pageimg"><img src="${url}" alt=""><canvas id="ov"></canvas></div>
+      ${uns.length ? `<h2 style="margin-top:16px">بدهم تأكيد (${uns.length}) <small>قارن مع الصورة</small></h2>` : ""}
+      <div id="unsList"></div>
+      <h2 style="margin-top:16px">أضف رقم ما انقرأ</h2>
+      <div class="rv"><input type="text" id="addNum" inputmode="numeric" placeholder="2024…"><button class="btn sm" id="addGo" type="button">أضف</button></div>
+      <div id="added" class="hint"></div>
+      <button class="btn primary big" id="rvOk" type="button">${moreAfter ? "حفظ والصفحة الجاية" : "حفظ الصفحة"}</button>`;
+    const img = d.querySelector(".pageimg img"), ov = d.querySelector("#ov");
+    const draw = () => { ov.width = W; ov.height = H; const ctx = ov.getContext("2d"); ctx.lineWidth = Math.max(3, W / 400);
+      rows.forEach(r => { const [x, y, w, h] = r.b; ctx.strokeStyle = r.u ? "#E0A100" : "#1F9D55"; ctx.strokeRect(x * W - 4, y * H - 3, w * W + 8, h * H + 6); }); };
+    img.onload = draw;
+    const list = d.querySelector("#unsList");
+    const crops = new Map();
+    list.innerHTML = uns.map((r, i) => `<div class="card" style="padding:10px 12px"><canvas data-i="${i}" style="width:100%;border-radius:8px"></canvas>
+      <div class="rv"><input type="text" data-i="${i}" inputmode="numeric" value="${r.n}"><button class="btn sm del" data-i="${i}" type="button">مش رقم</button></div>
+      ${r.alt.length ? `<p class="hint" style="margin:4px 0 0">قراءات تانية: <span dir="ltr">${r.alt.join(" / ")}</span></p>` : ""}</div>`).join("");
+    const im2 = new Image(); im2.onload = () => {
+      list.querySelectorAll("canvas").forEach(c => { const r = uns[+c.dataset.i], [x, y, w, h] = r.b;
+        const sx = Math.max(0, (x - w * 0.15) * W), sy = Math.max(0, (y - h * 0.6) * H), sw = Math.min(W - sx, w * 1.3 * W), sh = Math.min(H - sy, h * 2.2 * H);
+        c.width = Math.round(sw); c.height = Math.round(sh); c.getContext("2d").drawImage(im2, sx, sy, sw, sh, 0, 0, c.width, c.height); });
+    }; im2.src = url;
+    list.querySelectorAll(".del").forEach(b => b.onclick = () => { uns[+b.dataset.i].drop = true; b.closest(".card").style.opacity = .35; });
+    const extra = [];
+    d.querySelector("#addGo").onclick = () => { const v = toLatin(d.querySelector("#addNum").value).replace(/\D/g, "");
+      if (!/^\d{7,12}$/.test(v)) return toast("اكتب رقم العداد كامل");
+      if (rows.some(r => r.n === v) || extra.includes(v)) return toast("موجود");
+      extra.push(v); d.querySelector("#addNum").value = ""; d.querySelector("#added").textContent = "انضاف: " + extra.join("، "); };
+    const finish = ok => { URL.revokeObjectURL(url); resolve(ok); };
+    d.querySelectorAll(".x").forEach(b => b.onclick = () => { closeSheet(); finish(null); });
+    document.querySelector(".scrim").onclick = null;
+    d.querySelector("#rvOk").onclick = () => {
+      list.querySelectorAll("input").forEach(inp => { const r = uns[+inp.dataset.i], v = toLatin(inp.value).replace(/\D/g, "");
+        if (/^\d{7,12}$/.test(v) && v !== r.n){ r.alt = [r.n, ...r.alt.filter(a => a !== v)].slice(0, 3); r.n = v; r.u = false; }
+      });
+      const out = rows.filter(r => !r.drop).concat(extra.map(n => ({n, alt: [], c: 1, u: false, b: null, r: null})));
+      closeSheet(); finish(out);
+    };
+  });
+}
+$("#pageCamBtn").onclick = () => $("#pageCamIn").click();
+$("#pageGalBtn").onclick = () => $("#pageGalIn").click();
+$("#pageCamIn").onchange = e => { const f = [...e.target.files]; e.target.value = ""; if (f.length) addPages(f); };
+$("#pageGalIn").onchange = e => { const f = [...e.target.files]; e.target.value = ""; if (f.length) addPages(f); };
+
+// ---------- barcodes ----------
+let BD;   // native detector (Android Chrome), or false
+async function detector(){
+  if (BD !== undefined) return BD;
+  try { BD = ("BarcodeDetector" in window && (await BarcodeDetector.getSupportedFormats()).includes("code_128")) ? new BarcodeDetector({formats: ["code_128"]}) : false; } catch(e){ BD = false; }
+  return BD;
+}
+let zxP = null;
+function zxing(){
+  return zxP || (zxP = new Promise((res, rej) => { const s = document.createElement("script"); s.src = "zxing-reader.js"; s.onload = () => {
+      ZXingWASM.prepareZXingModule({overrides: {locateFile: (p, pre) => p.endsWith(".wasm") ? new URL("zxing_reader.wasm", location.href).href : pre + p}});
+      res(ZXingWASM); }; s.onerror = () => { zxP = null; rej(new Error("zxing")); }; document.head.append(s); }));
+}
+const meterCodes = vals => [...new Set(vals.map(v => toLatin(String(v || "")).replace(/^No\.?/i, "").replace(/\D/g, "")).filter(isMeterLike))];
+async function decodeSource(src, w, h){   // src: video / image bitmap
+  const bd = await detector();
+  if (bd){ try { const r = await bd.detect(src); const c = meterCodes(r.map(x => x.rawValue)); if (c.length) return c; } catch(e){} }
+  const zx = await zxing().catch(() => null); if (!zx) return [];
+  const cv = decodeSource.cv || (decodeSource.cv = document.createElement("canvas")), sc = Math.min(1, 1600 / Math.max(w, h));
+  cv.width = Math.round(w * sc); cv.height = Math.round(h * sc);
+  const ctx = cv.getContext("2d", {willReadFrequently: true}); ctx.drawImage(src, 0, 0, cv.width, cv.height);
+  try { const r = await zx.readBarcodes(ctx.getImageData(0, 0, cv.width, cv.height), {formats: ["Code128"], tryHarder: true, maxNumberOfSymbols: 4}); return meterCodes(r.map(x => x.text)); }
+  catch(e){ return []; }
+}
+
+// ---------- result of one meter ----------
+function lookup(num){
+  const it = byNum.get(num);
+  if (it) return {kind: "in", it};
+  const near = L.items.filter(i => ham(i.n, num) === 1 || (i.alt || []).some(a => ham(a, num) === 1));
+  return near.length ? {kind: "near", near} : {kind: "out"};
+}
+async function resultHTML(num, res, prevV){
+  const crop = res.kind === "in" ? await rowCrop(res.it) : res.kind === "near" ? await rowCrop(res.near[0]) : "";
+  if (res.kind === "in" && prevV) return `<div class="res again"><div class="k">⚠️ بالكشف — انفحص قبل</div><div class="num">${num}</div>
+      <div class="tx">فحصته الساعة ${hhmm(prevV)}</div>${crop ? `<img class="crop" src="${crop}" alt="">` : ""}</div>`;
+  if (res.kind === "in") return `<div class="res in"><div class="k">✅ موجود بالكشف</div><div class="num">${num}</div>
+      ${res.it.r ? `<div class="tx">صفحة ${L.pages.findIndex(p => p.id === res.it.p) + 1} · سطر ${res.it.r}</div>` : ""}${crop ? `<img class="crop" src="${crop}" alt="">` : ""}
+      <div class="acts"><button class="btn sm" data-undo="${num}" type="button">مش هو — تراجع</button></div></div>`;
+  if (res.kind === "near") return `<div class="res near"><div class="k">🔶 قريب من رقم بالكشف</div><div class="num">${num}</div>
+      <div class="tx">بالكشف: <b dir="ltr">${res.near.map(i => i.n).join(" / ")}</b> — يمكن الكشف انقرأ غلط. قارن مع السطر:</div>${crop ? `<img class="crop" src="${crop}" alt="">` : ""}
+      <div class="acts"><button class="btn sm primary" data-same="${num}" data-to="${res.near[0].n}" type="button">هو نفسه ✓</button><button class="btn sm" data-not="1" type="button">لا، مش هو</button></div></div>`;
+  return `<div class="res out"><div class="k">❌ مش بالكشف</div><div class="num">${num}</div><div class="tx">كمّل على العداد اللي بعده</div></div>`;
+}
+// the result card's buttons (scanner and photo sheet)
+async function onResClick(e, box){
+  const u = e.target.closest("[data-undo]"), s = e.target.closest("[data-same]"), n = e.target.closest("[data-not]");
+  if (u){ const it = byNum.get(u.dataset.undo); if (it){ it.v = null; save(); render(); } box.innerHTML = `<div class="shint">انلغى — كمّل</div>`; }
+  if (s){ const it = byNum.get(s.dataset.to); if (it){ it.alt = [...new Set([it.n, ...(it.alt || [])])].filter(a => a !== s.dataset.same).slice(0, 3); it.n = s.dataset.same; it.u = false; it.v = Date.now(); save(); render();
+      box.innerHTML = await resultHTML(it.n, {kind: "in", it}, null); markSess(it.n, "in"); buzz(60); } }
+  if (n){ box.innerHTML = await resultHTML(n.closest(".res").querySelector(".num").textContent, {kind: "out"}); }
+}
+// one scan: marks the meter as checked and returns the card
+async function handle(num){
+  const res = lookup(num); let prev = null;
+  if (res.kind === "in"){ prev = res.it.v && Date.now() - res.it.v > 3 * 60e3 ? res.it.v : null; if (!res.it.v) res.it.v = Date.now(); save(); render(); }
+  buzz(res.kind === "in" ? (prev ? [60, 60, 60, 60, 60] : 70) : res.kind === "near" ? [60, 90, 60] : 280);
+  return {res, html: await resultHTML(num, res, prev)};
+}
+
+// ---------- live scanner ----------
+let stream = null, scanning = false, lastNum = "", lastAt = 0, sessList = [];
+function markSess(num, kind){ const s = sessList.find(x => x.n === num); if (s) s.k = kind; else sessList.push({n: num, k: kind}); drawSess(); }
+function drawSess(){ const n = sessList.filter(s => s.k === "in").length;
+  $("#sess").innerHTML = sessList.length ? `<span>هالخزانة: ${n} من الكشف</span>` + sessList.map(s => `<span class="${s.k}">${s.n.slice(-6)}</span>`).join("") : ""; }
+async function openScanner(){
+  if (!L.items.length) toast("الكشف فاضي — صوّر صفحات الكشف أول");
+  $("#scan").hidden = false; sessList = []; drawSess(); $("#scanRes").innerHTML = `<div class="shint">الباركود اللي فوق «No.» أو فوق رقم العداد</div>`;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: "environment"}, width: {ideal: 1920}, height: {ideal: 1080}}});
+  } catch(e){ closeScanner(); toast("ما قدرت أفتح الكاميرا — استعمل «صوّر عداد»"); return; }
+  const v = $("#vid"); v.srcObject = stream; await v.play().catch(() => {});
+  const tr = stream.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {};
+  $("#torchBtn").hidden = !caps.torch; $("#torchBtn").setAttribute("aria-pressed", "false");
+  try { if (caps.focusMode && caps.focusMode.includes("continuous")) await tr.applyConstraints({advanced: [{focusMode: "continuous"}]}); } catch(e){}
+  scanning = true; detector(); if (!BD) zxing().catch(() => {});
+  loop();
+}
+async function loop(){
+  const v = $("#vid");
+  while (scanning){
+    if (v.readyState >= 2 && v.videoWidth){
+      const codes = await decodeSource(v, v.videoWidth, v.videoHeight);
+      const num = codes.find(c => METER.test(c)) || codes[0];
+      if (num && scanning && !(num === lastNum && Date.now() - lastAt < 4000)){
+        lastNum = num; lastAt = Date.now();
+        const {res, html} = await handle(num);
+        $("#scanRes").innerHTML = html; markSess(num, res.kind === "in" ? "in" : res.kind === "near" ? "near" : "out");
+        const g = $("#guide"); g.className = "guide " + (res.kind === "out" ? "miss" : "hit"); setTimeout(() => g.className = "guide", 900);
+      } else if (num === lastNum) lastAt = Date.now();
+    }
+    await new Promise(r => setTimeout(r, BD ? 120 : 60));
+  }
+}
+function closeScanner(){
+  scanning = false; lastNum = "";
+  if (stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
+  $("#vid").srcObject = null; $("#scan").hidden = true; render();
+}
+$("#scanBtn").onclick = openScanner;
+$("#scanClose").onclick = closeScanner;
+$("#scanRes").onclick = e => onResClick(e, $("#scanRes"));
+$("#torchBtn").onclick = async () => { const b = $("#torchBtn"), on = b.getAttribute("aria-pressed") !== "true";
+  try { await stream.getVideoTracks()[0].applyConstraints({advanced: [{torch: on}]}); b.setAttribute("aria-pressed", on); } catch(e){ toast("الفلاش مش متاح"); } };
+document.addEventListener("visibilitychange", () => { if (document.hidden && scanning) closeScanner(); });
+
+// ---------- photo of a meter (fallback): barcode, else the printed number ----------
+$("#photoBtn").onclick = () => $("#meterIn").click();
+$("#meterIn").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  const d = sheet(`<h3>فحص العداد ${X}</h3><p class="hint" id="mMsg">جاري القراءة…</p><div id="mRes"></div>`);
+  let bmp; try { bmp = await createImageBitmap(f, {imageOrientation: "from-image"}); } catch(e2){ bmp = await createImageBitmap(f); }
+  let codes = await decodeSource(bmp, bmp.width, bmp.height);
+  if (!codes.some(c => METER.test(c))){
+    // no barcode: read the number printed under it
+    try { await loadReader(); const {g, W, H} = await grayOf(bmp, 1600);
+      const got = DigitReader.readPaper(g, W, H, {style: "paper"}).concat(DigitReader.readPaper(g, W, H, {style: "paper", hmax: 2.4}))
+        .map(r => r.text.replace(/\D/g, "")).filter(t => METER.test(t));
+      codes = codes.concat(got); } catch(e3){}
+  }
+  codes = [...new Set(codes)].filter(c => METER.test(c));
+  const msg = d.querySelector("#mMsg");
+  if (!codes.length){ msg.textContent = "ما قدرت أقرأ رقم العداد من الصورة — قرّب على الباركود ورقمه، أو اكتب الرقم."; return; }
+  msg.textContent = codes.length > 1 ? "لقيت أكثر من رقم بالصورة:" : "";
+  let html = ""; for (const c of codes) html += (await handle(c)).html;
+  const box = d.querySelector("#mRes"); box.innerHTML = html; box.onclick = ev => onResClick(ev, box);
+};
+// typed number
+$("#typeBtn").onclick = () => {
+  const d = sheet(`<h3>اكتب رقم العداد ${X}</h3><div class="rv"><input type="text" id="tNum" inputmode="numeric" placeholder="2024…" autofocus><button class="btn primary" id="tGo" type="button">افحص</button></div><div id="tRes" style="margin-top:12px"></div>`);
+  const go = async () => { const v = toLatin(d.querySelector("#tNum").value).replace(/\D/g, ""); if (!/^\d{7,12}$/.test(v)) return toast("اكتب الرقم كامل");
+    const box = d.querySelector("#tRes"); box.innerHTML = (await handle(v)).html; box.onclick = ev => onResClick(ev, box); };
+  d.querySelector("#tGo").onclick = go; d.querySelector("#tNum").onkeydown = e => { if (e.key === "Enter") go(); };
+  setTimeout(() => d.querySelector("#tNum").focus(), 50);
+};
+
+// ---------- start ----------
+(async () => {
+  try { const s = await DB.get("list"); if (s && Array.isArray(s.items)) L = s; } catch(e){ toast("ما قدرت أفتح التخزين"); }
+  index(); render();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+})();
+</script>
+</body>
+</html>

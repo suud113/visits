@@ -308,6 +308,7 @@ details summary{list-style:revert}
       <h1>زياراتي</h1>
       <p class="sub" id="sub">—</p>
     </div>
+    <a class="btn icon-only" id="metersBtn" href="meters.html" aria-label="كشف العدادات" title="كشف العدادات"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></svg></a>
     <button class="btn icon-only" id="setBtn" type="button" aria-label="الإعدادات"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d='M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915' /><circle cx='12' cy='12' r='3' /></svg></button>
     <button class="btn" id="importBtn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d='M12 15V3' /><path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' /><path d='m7 10 5 5 5-5' /></svg> استيراد</button>
     <input type="file" id="fileIn" accept=".zip,application/zip,application/x-zip-compressed,.json,application/json" hidden>
@@ -575,7 +576,6 @@ async function shareModem(k, kd, btn){
     const v = pk && await IDB.get(pk).catch(()=>null);
     if (!v) continue;
     let b = v.blob;
-    if (fix && !files.length){ try { b = await composeFix(v.blob, head, note); } catch(e){ console.warn(e); } }
     files.push(new File([b], `${nm}-${f}.jpg`, {type:"image/jpeg"}));
   }
   if (!files.length && !fix) return toast("الصور غير موجودة على هذا الهاتف");
@@ -1115,23 +1115,39 @@ function openQuick(){
   };
   inp.oninput = draw;
   setTimeout(() => inp.focus(), 250);
-  $("#closeSh").onclick = () => { if (rec) try { rec.abort(); } catch(e){} closeSheet(); };
-  let rec = null;
+  // the phone's recogniser stops at the first short pause, so it is restarted until the button is pressed again (or two silent rounds)
+  let rec = null, on = false, base = "", quiet = 0;
+  const micBtn = () => $("#qMic");
+  const micOff = () => { on = false; if (rec) try { rec.abort(); } catch(e){} rec = null; const b = micBtn(); if (b){ b.classList.remove("rec"); b.innerHTML = `${ic("mic")} اضغط واحكي`; } };
+  const listen = () => {
+    if (!on) return;
+    base = inp.value.trim();
+    const r = new SR(); rec = r; r.lang = "ar-JO"; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;   // continuous mode repeats words on Android
+    let heard = false;
+    r.onresult = e => { let t = ""; for (const x of e.results) t += x[0].transcript + " "; t = t.replace(/\s+/g, " ").trim(); if (t){ heard = true; quiet = 0; } inp.value = (base ? base + " " : "") + t; draw(); };
+    r.onerror = e => {
+      if (e.error === "no-speech" || e.error === "aborted") return;
+      micOff();
+      toast(e.error === "not-allowed" ? "اسمح للتطبيق باستعمال المايك" : e.error === "network" ? "التعرّف على الصوت بدّه إنترنت — استعمل مايك الكيبورد" : "تعذّر التعرّف على الصوت");
+    };
+    r.onend = () => {
+      if (rec !== r || !on) return;
+      if (!heard && ++quiet >= 2){ micOff(); if (!inp.value.trim()) toast("ما سمعت إشي — جرّب كمان مرة"); return; }
+      setTimeout(listen, 150);
+    };
+    try { r.start(); } catch(e){ micOff(); toast("تعذّر تشغيل المايك"); }
+  };
+  $("#closeSh").onclick = () => { micOff(); closeSheet(); };
   if (SR) $("#qMic").onclick = () => {
-    const b = $("#qMic");
-    if (rec){ try { rec.stop(); } catch(e){} return; }
-    rec = new SR(); rec.lang = "ar-JO"; rec.interimResults = true; rec.continuous = false;
-    const base = inp.value.trim();
-    b.classList.add("rec"); b.innerHTML = `${ic("mic")} عم بسمعك… اضغط لتوقف`;
-    rec.onresult = e => { let t = ""; for (const r of e.results) t += r[0].transcript; inp.value = (base ? base + " " : "") + t.trim(); draw(); };
-    rec.onerror = e => toast(e.error === "not-allowed" ? "اسمح للتطبيق باستعمال المايك" : e.error === "network" ? "التعرّف على الصوت بدّه إنترنت — استعمل مايك الكيبورد" : e.error === "no-speech" ? "ما سمعت إشي — جرّب كمان مرة" : "تعذّر التعرّف على الصوت");
-    rec.onend = () => { rec = null; b.classList.remove("rec"); b.innerHTML = `${ic("mic")} اضغط واحكي`; };
-    try { rec.start(); } catch(e){ rec = null; toast("تعذّر تشغيل المايك"); }
+    if (on){ micOff(); return; }
+    on = true; quiet = 0;
+    const b = micBtn(); b.classList.add("rec"); b.innerHTML = `${ic("mic")} عم بسمعك… احكي براحتك، واضغط لما تخلص`;
+    listen();
   };
   $("#qGo").onclick = () => {
     const q = quickParse(inp.value);
     if (!q.said) return toast("احكي أو اكتب الزيارة أول");
-    if (rec) try { rec.abort(); } catch(e){}
+    micOff();
     const stop = quickStop(q);
     if (stop) openSheet(stop.id, false, q); else openSheet(null, true, q);
     const cam = $("#camBtn"); if (cam) cam.click();   // straight to the camera (same tap)
@@ -1777,7 +1793,7 @@ function checkAccount(){
     toast("حسابك موقوف — التطبيق لم يعد متاحاً على هذا الهاتف");
   }).catch(() => {});
 }
-const APP_VERSION = 53;
+const APP_VERSION = 57;
 if ("serviceWorker" in navigator){
   const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded){ reloaded = true; location.reload(); } });
