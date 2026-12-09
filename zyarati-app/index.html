@@ -1110,6 +1110,9 @@ function quickBanner(q, town){
   if (!q.note) miss.push("اكتب الملاحظة");
   return `<div class="qbanner">${ic("zap")}<div><b>تعبّت من الإدخال السريع</b> — صوّر بالكاميرا (قدّ ما بدك صور)، راجع الخانات، وبعدين «حفظ».${miss.length ? `<span class="qmiss">${miss.map(esc).join(" · ")}</span>` : ""}</div></div>`;
 }
+function meterBanner(q){
+  return `<div class="qbanner">${ic("scan")}<div><b>من مسح العداد <span class="num">${esc(q.meter)}</span></b> — ${q.onRoute ? "هذا المشترك من خط السير. صوّر، اختر المهمة، واكتب الملاحظة، وبعدين «حفظ»." : q.sub ? "رقم المشترك تعبّى من الكشف. صوّر، اختر المهمة، واكتب الملاحظة، وبعدين «حفظ»." : "هالعداد مش مربوط برقم اشتراك بالكشف — اختر البلدة واكتب رقم المشترك."}</div></div>`;
+}
 function openQuick(){
   const sh = $("#sheet"), SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   sh.innerHTML = `<h3>إدخال سريع</h3>
@@ -1230,7 +1233,7 @@ function openSheet(id, isNew, pre){   // pre: filled in from «إدخال سري
   };
   sh.innerHTML = `<div style="display:flex;align-items:center;gap:8px"><h3 style="flex:1">${isNew ? "توثيق زيارة" : `نتيجة الزيارة · <span class="num">${esc(id)}</span>`}</h3>
     ${old ? `<button type="button" class="btn sm danger" id="delTop">${ic("trash")} ${s.manual ? "حذف" : "إلغاء"}</button>` : ""}</div>
-    ${pre ? quickBanner(pre, town) : ""}
+    ${pre ? (pre.fromMeter ? meterBanner(pre) : quickBanner(pre, town)) : ""}
     ${s.task?`<div class="task"><span>الطلب:</span>${esc(s.task)}</div>`:""}
     <div class="lbl">البلدة *</div>
     <div class="townrow" id="townBox"></div>
@@ -1240,7 +1243,7 @@ function openSheet(id, isNew, pre){   // pre: filled in from «إدخال سري
     <input class="inp num fullauto" id="fullOut" dir="ltr" readonly tabindex="-1" placeholder="يُعبّأ تلقائياً">
     <div class="fullprev" id="fullPrev"></div>
     <label class="lbl" for="meterIn">رقم العداد</label>
-    <input class="inp num" id="meterIn" inputmode="numeric" maxlength="12" dir="ltr" placeholder="من كشف العدادات تلقائياً" value="${esc(old && old.meter ? old.meter : "")}">
+    <input class="inp num" id="meterIn" inputmode="numeric" maxlength="12" dir="ltr" placeholder="من كشف العدادات تلقائياً" value="${esc(old && old.meter ? old.meter : pre && pre.meter ? pre.meter : "")}">
     <div class="lbl">المهمة *</div>
     <div class="opts" id="works">${WORKS.map(w=>`<button type="button" class="opt" data-w="${w}" aria-pressed="${w===work}">${w}</button>`).join("")}</div>
     <div class="lbl" id="chkLbl">الفحص</div>
@@ -1260,7 +1263,7 @@ function openSheet(id, isNew, pre){   // pre: filled in from «إدخال سري
   const drawFull = () => {
     const f = fullVal(), d = subD();
     $("#fullOut").value = f;
-    const mi = $("#meterIn"); if (mi && !mi.dataset.typed){ const m = meterOf(f); mi.value = m || (old && old.meter) || ""; }
+    const mi = $("#meterIn"); if (mi && !mi.dataset.typed){ const m = meterOf(f); mi.value = m || (old && old.meter) || (pre && pre.meter) || ""; }
     $("#fullPrev").textContent = f ? "" : !town ? "اختر البلدة من الزرّين أعلاه" : d ? "" : "اكتب رقم المشترك كما هو، مثل 1121";
   };
   const drawTown = () => townButtons($("#townBox"), () => town, v => {
@@ -1281,7 +1284,8 @@ function openSheet(id, isNew, pre){   // pre: filled in from «إدخال سري
   drawWork();
   $("#camBtn").onclick = () => { $("#camIn").value = ""; $("#camIn").onchange = e => onFiles(e.target.files); $("#camIn").click(); };
   $("#galBtn").onclick = () => { $("#galIn").value = ""; $("#galIn").onchange = e => onFiles(e.target.files); $("#galIn").click(); };
-  $("#closeSh").onclick = closeSheet;
+  const fromMeter = !!(pre && pre.fromMeter);
+  $("#closeSh").onclick = () => { closeSheet(); if (fromMeter) location.href = "meters.html?scan=1"; };
   $("#saveRes").onclick = async () => {
     const note = $("#noteIn").value.trim();
     if (!town) return toast("اختر البلدة");
@@ -1319,6 +1323,7 @@ function openSheet(id, isNew, pre){   // pre: filled in from «إدخال سري
       sh: keepSh};
     results[key].mShared = shareKinds(results[key]).length > 0 && shareKinds(results[key]).every(kd => keepSh[kd]);
     put(RES, results); closeSheet(); view = s.manual ? "m" : "v"; render(); toast((isNew ? "تم حفظ الزيارة " : "تم حفظ نتيجة ") + s.id + " — تُرحّل عند الضغط على «ترحيل»");
+    if (fromMeter) setTimeout(() => { location.href = "meters.html?scan=1"; }, 900);   // back to the cabinet
   };
   if (old){
     const del = e => confirmTap(e.currentTarget, () => deleteVisit(s.id), "هل أنت متأكد؟ اضغط مرة أخرى");
@@ -1837,11 +1842,22 @@ async function takeShared(){
     else toast("الملف المُشارك ليس ملف محادثة — اختر «تصدير الدردشة» مع الوسائط");
   } catch(e){ toast("تعذّر استلام الملف المُشارك"); }
 }
+// «إدخال زيارة» on a scanned meter: ./?meter=2024434860&visit=0010050653
+function fromMeters(){
+  const qs = new URLSearchParams(location.search); if (!qs.has("meter")) return;
+  const meter = clean10(qs.get("meter") || ""), full = clean10(qs.get("visit") || "");
+  history.replaceState(null, "", "./");
+  const st = full.length === 10 && data && data.stops ? data.stops.find(x => clean10(stopFull(x)) === full && !x.manual) : null;
+  if (st){ view = "v"; render(); openSheet(st.id, false, {fromMeter: true, onRoute: true, meter}); return; }
+  const ok = full.length === 10 && TOWN_BY.has(parseInt(full.slice(0, 3), 10));
+  view = "m"; render();
+  openSheet(null, true, {fromMeter: true, meter, town: ok ? parseInt(full.slice(0, 3), 10) : 0, sub: ok ? String(parseInt(full.slice(3), 10)) : ""});
+}
 (async () => {
   if (!cfg.adminOk && (cfg.token || cfg.team)){ delete cfg.token; delete cfg.team; put(CFG, cfg); }
   await fromHash();
   await loadMeters();
-  const open = async () => { render(); await takeShared(); };
+  const open = async () => { render(); await takeShared(); fromMeters(); };
   // back from «كشف العدادات»: new meter numbers show on the cards
   const refreshMeters = () => loadMeters().then(ch => { if (ch && $("#lock").hidden) render(); });
   addEventListener("pageshow", refreshMeters);
@@ -1857,7 +1873,7 @@ function checkAccount(){
     toast("حسابك موقوف — التطبيق لم يعد متاحاً على هذا الهاتف");
   }).catch(() => {});
 }
-const APP_VERSION = 60;
+const APP_VERSION = 61;
 if ("serviceWorker" in navigator){
   const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded){ reloaded = true; location.reload(); } });

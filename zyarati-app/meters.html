@@ -56,6 +56,7 @@ header .sub{margin:0;color:rgba(255,255,255,.72);font-size:14px}
 .bar{grid-column:1/-1;height:6px;border-radius:6px;background:var(--line-2);margin:10px 8px 2px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--done);border-radius:6px;transition:width .3s}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+a.btn{text-decoration:none}
 .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;box-shadow:inset 0 -2px 0 var(--gold)}
 .btn.big{width:100%;min-height:64px;font-size:19px;border-radius:18px;margin-top:14px}
 .btn.danger{color:var(--danger);border-color:var(--danger-line);background:var(--danger-bg)}
@@ -695,16 +696,19 @@ function lookup(num){
   const near = L.items.filter(i => ham(i.n, num) === 1 || (i.alt || []).some(a => ham(a, num) === 1));
   return near.length ? {kind: "near", near} : {kind: "out"};
 }
+// «إدخال زيارة»: opens the visit form in زياراتي for this meter's subscriber (from the list), then comes back here
+const visitBtn = (num, it, primary) => `<a class="btn sm${primary ? " primary" : ""}" href="./?meter=${num}${it && it.s ? "&visit=" + it.s : ""}">إدخال زيارة</a>`;
 async function resultHTML(num, res, prevV){
   const crop = res.kind === "in" ? await rowCrop(res.it) : res.kind === "near" ? await rowCrop(res.near[0]) : "";
   if (res.kind === "in" && prevV) return `<div class="res again"><div class="k">⚠️ بالكشف — انفحص قبل</div><div class="num">${num}</div>
-      <div class="tx">فحصته الساعة ${hhmm(prevV)}</div>${crop ? `<img class="crop" src="${crop}" alt="">` : ""}</div>`;
+      ${res.it.s ? `<div class="num sub">${res.it.s} · ${subTxt(res.it.s)}</div>` : ""}
+      <div class="tx">فحصته الساعة ${hhmm(prevV)}</div>${crop ? `<img class="crop" src="${crop}" alt="">` : ""}<div class="acts">${visitBtn(num, res.it)}</div></div>`;
   if (res.kind === "in" && TARGET && num === TARGET) return `<div class="res hit"><div class="k">🎯 هذا هو العداد</div><div class="num">${num}</div>
-      ${res.it.s ? `<div class="num sub">${res.it.s} · ${subTxt(res.it.s)}</div>` : ""}<div class="acts"><button class="btn sm primary" data-back="1" type="button">رجوع لزياراتي</button></div></div>`;
+      ${res.it.s ? `<div class="num sub">${res.it.s} · ${subTxt(res.it.s)}</div>` : ""}<div class="acts">${visitBtn(num, res.it, true)}<button class="btn sm" data-back="1" type="button">رجوع لزياراتي</button></div></div>`;
   if (res.kind === "in") return `<div class="res in"><div class="k">✅ موجود بالكشف${TARGET ? " — بس مش هو" : ""}</div><div class="num">${num}</div>
       ${res.it.s ? `<div class="num sub">${res.it.s} · ${subTxt(res.it.s)}</div>` : ""}
       ${res.it.r ? `<div class="tx">صفحة ${L.pages.findIndex(p => p.id === res.it.p) + 1} · سطر ${res.it.r}</div>` : ""}${crop ? `<img class="crop" src="${crop}" alt="">` : ""}
-      <div class="acts"><button class="btn sm" data-undo="${num}" type="button">مش هو — تراجع</button></div></div>`;
+      <div class="acts">${visitBtn(num, res.it, true)}<button class="btn sm" data-undo="${num}" type="button">مش هو — تراجع</button></div></div>`;
   if (res.kind === "near") return `<div class="res near"><div class="k">🔶 قريب من رقم بالكشف</div><div class="num">${num}</div>
       <div class="tx">بالكشف: <b dir="ltr">${res.near.map(i => i.n).join(" / ")}</b> — يمكن الكشف انقرأ غلط. قارن مع السطر:</div>${crop ? `<img class="crop" src="${crop}" alt="">` : ""}
       <div class="acts"><button class="btn sm primary" data-same="${num}" data-to="${res.near[0].n}" type="button">هو نفسه ✓</button><button class="btn sm" data-not="1" type="button">لا، مش هو</button></div></div>`;
@@ -732,12 +736,15 @@ async function handle(num){
 let stream = null, scanning = false, lastNum = "", lastAt = 0, sessList = [];
 // opened from a visit card (زياراتي): look for this one meter among the cabinet's meters
 const TARGET = (new URLSearchParams(location.search).get("find") || "").replace(/\D/g, "");
-function markSess(num, kind){ const s = sessList.find(x => x.n === num); if (s) s.k = kind; else sessList.push({n: num, k: kind}); drawSess(); }
+function markSess(num, kind){ const s = sessList.find(x => x.n === num); if (s) s.k = kind; else sessList.push({n: num, k: kind}); drawSess();
+  try { sessionStorage.setItem("meters.sess", JSON.stringify({at: Date.now(), list: sessList})); } catch(e){} }
 function drawSess(){ const n = sessList.filter(s => s.k === "in").length;
   $("#sess").innerHTML = sessList.length ? `<span>هالخزانة: ${n} من الكشف</span>` + sessList.map(s => `<span class="${s.k}">${s.n.slice(-6)}</span>`).join("") : ""; }
 async function openScanner(){
   if (!L.items.length) toast("الكشف فاضي — صوّر صفحات الكشف أول");
-  $("#scan").hidden = false; sessList = []; drawSess();
+  $("#scan").hidden = false; sessList = [];
+  try { const k = JSON.parse(sessionStorage.getItem("meters.sess") || "null"); if (k && Date.now() - k.at < 20 * 60e3) sessList = k.list || []; } catch(e){}
+  drawSess();
   const tg = $("#target"); tg.hidden = !TARGET;
   if (TARGET){ const it = byNum.get(TARGET); tg.innerHTML = `🎯 دوّر على عداد <span class="num">${TARGET}</span>${it && it.s ? `<br><small>${subTxt(it.s)}</small>` : ""}`; } $("#scanRes").innerHTML = `<div class="shint">الباركود اللي فوق «No.» أو فوق رقم العداد</div>`;
   try {
@@ -772,7 +779,7 @@ function closeScanner(){
   $("#vid").srcObject = null; $("#scan").hidden = true; render();
 }
 $("#scanBtn").onclick = openScanner;
-$("#scanClose").onclick = closeScanner;
+$("#scanClose").onclick = () => { try { sessionStorage.removeItem("meters.sess"); } catch(e){} closeScanner(); };
 $("#scanRes").onclick = e => onResClick(e, $("#scanRes"));
 $("#torchBtn").onclick = async () => { const b = $("#torchBtn"), on = b.getAttribute("aria-pressed") !== "true";
   try { await stream.getVideoTracks()[0].applyConstraints({advanced: [{torch: on}]}); b.setAttribute("aria-pressed", on); } catch(e){ toast("الفلاش مش متاح"); } };
@@ -813,7 +820,7 @@ $("#typeBtn").onclick = () => {
   try { const s = await DB.get("list"); if (s && Array.isArray(s.items)) L = s; } catch(e){ toast("ما قدرت أفتح التخزين"); }
   index(); render();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-  if (TARGET) openScanner();
+  if (TARGET || new URLSearchParams(location.search).has("scan")){ if (!TARGET) history.replaceState(null, "", "meters.html"); openScanner(); }
   // a list file shared to زياراتي from WhatsApp
   if (new URLSearchParams(location.search).has("shared")){
     try { const c = await caches.open("share-inbox"), r = await c.match("shared");
