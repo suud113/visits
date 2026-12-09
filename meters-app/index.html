@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16263F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>كشف العدادات</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:"Plex";src:url(plex-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Plex";src:url(plex-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Plex";src:url(plex-700.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{
+  color-scheme:light;
+  --bg:#F3F1EC; --surface:#FFFFFF; --surface-2:#F8F6F2; --ink:#131A26; --muted:#6A6E78; --line:#E6E1D8; --line-2:#EFEBE4;
+  --accent:#16263F; --accent-ink:#FFFFFF; --accent-soft:#EAEEF5;
+  --gold:#C9A45C; --gold-deep:#8A6726; --gold-soft:#F7F0E1; --gold-line:#E6D3A9;
+  --hdr-1:#1D3558; --hdr-2:#0A1526;
+  --warn:#8A5A00; --warn-bg:#FFF6E3; --warn-line:#F0D496;
+  --done:#2B7A4F; --done-bg:#ECF5EF; --done-line:#BFE0CB;
+  --danger:#B42318; --danger-bg:#FDECEA; --danger-line:#F4C3BD;
+  --shadow:0 1px 2px rgba(19,26,38,.04),0 8px 24px rgba(19,26,38,.07);
+  --sans:"Plex",system-ui,-apple-system,"Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;
+  --mono:"Plex",ui-monospace,"Roboto Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme:dark;
+    --bg:#0A0F17; --surface:#121925; --surface-2:#172031; --ink:#E8ECF2; --muted:#98A2B3; --line:#243044; --line-2:#1B2434;
+    --accent:#D8B46A; --accent-ink:#171204; --accent-soft:#272113;
+    --gold:#D8B46A; --gold-deep:#E6C888; --gold-soft:#231E12; --gold-line:#4A3D20;
+    --hdr-1:#172A45; --hdr-2:#060B14;
+    --warn:#F2C063; --warn-bg:#2A2112; --warn-line:#5A4418;
+    --done:#7CCB9C; --done-bg:#12261B; --done-line:#24543A;
+    --danger:#F28B82; --danger-bg:#3A1714; --danger-line:#6A2A24;
+    --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:620px;margin:0 auto;padding:14px 16px calc(40px + env(safe-area-inset-bottom,0px))}
+header{position:relative;display:flex;align-items:center;gap:11px;margin:calc(-14px - env(safe-area-inset-top,0px)) -16px 0;padding:calc(18px + env(safe-area-inset-top,0px)) 16px 46px;color:#fff;border-radius:0 0 26px 26px;background:radial-gradient(120% 90% at 85% 0%,var(--hdr-1),var(--hdr-2))}
+header .t{flex:1;min-width:0}
+header h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.2px}
+header .sub{margin:0;color:rgba(255,255,255,.72);font-size:14px}
+.hbtn.logo{color:#E3C27E}
+.hbtn{flex:none;display:inline-grid;place-items:center;width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(216,180,106,.4);color:#fff;text-decoration:none}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:14px 16px;margin-top:14px}
+.stats{margin-top:-30px;position:relative;display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:12px 6px}
+.stats b{display:block;font-size:26px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.stats span{color:var(--muted);font-size:13px}
+.stats .ok b{color:var(--done)}
+.bar{grid-column:1/-1;height:6px;border-radius:6px;background:var(--line-2);margin:10px 8px 2px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--done);border-radius:6px;transition:width .3s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+a.btn{text-decoration:none}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;box-shadow:inset 0 -2px 0 var(--gold)}
+.btn.big{width:100%;min-height:64px;font-size:19px;border-radius:18px;margin-top:14px}
+.btn.danger{color:var(--danger);border-color:var(--danger-line);background:var(--danger-bg)}
+.btn.sm{min-height:40px;padding:6px 12px;font-size:14px;border-radius:12px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.row3 .btn{gap:6px;font-size:14px;min-height:52px;padding:8px 6px}
+h2{font-size:17px;margin:22px 2px 0;display:flex;align-items:center;gap:8px}
+h2 small{color:var(--muted);font-weight:400;font-size:13px}
+.hint{color:var(--muted);font-size:14px;margin:6px 2px 0}
+.search{width:100%;margin-top:12px;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;padding:8px 14px;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.list{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.it{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:9px 12px;cursor:pointer;text-align:start;font:inherit;color:inherit;width:100%}
+.it .n{font-family:var(--mono);font-size:18px;font-weight:600;direction:ltr;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+.it .m{color:var(--muted);font-size:13px;margin-inline-start:auto;text-align:end}
+.it .s{display:block;color:var(--muted);font-size:13px;font-family:var(--mono);direction:ltr;text-align:right}
+.target{margin:0 14px;padding:10px 14px;border-radius:14px;background:#F3D896;color:#171204;font-weight:700;position:relative;z-index:2;text-align:center}
+.target .num{font-family:var(--mono);direction:ltr;display:inline-block}
+.res.hit{background:#D7F5E3;border:3px solid #1F9D55}.res.hit .k{color:#14653A;font-size:26px}
+.res .num.sub{font-size:15px;color:#545B66}
+.it.done{background:var(--done-bg);border-color:var(--done-line)}
+.it.done .n{color:var(--done)}
+.it.unsure{border-color:var(--warn-line);background:var(--warn-bg)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--line);flex:none}
+.it.done .dot{background:var(--done)}
+.it.unsure .dot{background:var(--warn)}
+.empty{text-align:center;color:var(--muted);padding:26px 10px;border:1.5px dashed var(--gold-line);border-radius:18px;margin-top:14px;background:var(--surface)}
+.more{width:100%;margin-top:8px}
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(6,11,20,.55);z-index:40}
+.sheet{position:fixed;inset-inline:0;bottom:0;z-index:41;max-height:92vh;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom,0px));max-width:620px;margin:0 auto}
+.sheet h3{margin:0 0 10px;font-size:19px;display:flex;align-items:center;gap:8px}
+.sheet h3 .x{margin-inline-start:auto}
+.sheet textarea,.sheet input[type=text]{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;padding:10px 12px}
+.sheet textarea{min-height:160px;direction:ltr;text-align:right;font-family:var(--mono)}
+.crop{display:block;width:100%;border-radius:10px;border:1px solid var(--line);background:#fff;margin-top:8px}
+.pageimg{position:relative;margin-top:8px}
+.pageimg img{display:block;width:100%;border-radius:10px}
+.pageimg canvas{position:absolute;inset:0;width:100%;height:100%}
+.rv{display:flex;gap:8px;align-items:center;margin-top:8px}
+.rv input{flex:1;direction:ltr;font-family:var(--mono)!important;font-size:18px!important;letter-spacing:.5px}
+.rv .del{flex:none}
+.note{border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px}
+.note.warn{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-line)}
+.note.ok{background:var(--done-bg);color:var(--done);border:1px solid var(--done-line)}
+.prog{margin-top:12px;height:8px;border-radius:8px;background:var(--line-2);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
+/* scanner */
+#scan{position:fixed;inset:0;z-index:50;background:#000;color:#fff;display:flex;flex-direction:column}
+#scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#scan .top{position:relative;z-index:2;display:flex;gap:10px;align-items:center;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 10px;background:linear-gradient(rgba(0,0,0,.6),transparent)}
+#scan .top .t{flex:1;font-weight:600}
+.sbtn{display:inline-grid;place-items:center;width:48px;height:48px;border-radius:50%;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.3);color:#fff}
+.sbtn[aria-pressed="true"]{background:#F3D896;color:#171204}
+.guide{position:absolute;z-index:1;left:8%;right:8%;top:34%;height:22%;border:3px solid rgba(255,255,255,.85);border-radius:16px;box-shadow:0 0 0 100vmax rgba(0,0,0,.28)}
+.guide.hit{border-color:#5BD08A}
+.guide.miss{border-color:#FF6B5E}
+#scan .bottom{position:absolute;z-index:2;inset-inline:0;bottom:0;padding:12px 14px calc(16px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(0,0,0,.75) 30%)}
+.res{border-radius:18px;padding:14px 16px;background:#fff;color:#131A26;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.res .k{font-size:22px;font-weight:700;display:flex;align-items:center;gap:8px}
+.res .num{font-family:var(--mono);font-size:20px;direction:ltr;text-align:right;letter-spacing:.5px;margin-top:2px}
+.res .tx{font-size:14px;color:#545B66}
+.res.in{background:#E8F6EE;border:2px solid #2B7A4F}.res.in .k{color:#1F6B42}
+.res.out{background:#FDECEA;border:2px solid #B42318}.res.out .k{color:#B42318}
+.res.near{background:#FFF6E3;border:2px solid #C98A00}.res.near .k{color:#8A5A00}
+.res.again{background:#FFF6E3;border:2px solid #C98A00}.res.again .k{color:#8A5A00}
+.res .crop{border-color:rgba(0,0,0,.12)}
+.res .acts{display:flex;gap:8px;margin-top:10px}
+.res .acts .btn{flex:1;min-height:44px}
+.sess{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.sess span{font-family:var(--mono);font-size:13px;direction:ltr;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25)}
+.sess span.in{background:#2B7A4F;border-color:#5BD08A}
+.sess span.near{background:#8A5A00;border-color:#F2C063}
+.shint{text-align:center;font-size:15px;color:rgba(255,255,255,.85);margin-bottom:8px}
+.toast{position:fixed;z-index:60;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#16263F;color:#fff;border:1px solid rgba(216,180,106,.45);padding:10px 18px;border-radius:14px;font-size:15px;max-width:90vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="hbtn logo" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></svg></span>
+    <div class="t">
+      <h1>كشف العدادات</h1>
+      <p class="sub" id="sub">—</p>
+    </div>
+  </header>
+
+  <div class="card stats" id="stats"></div>
+
+  <button class="btn primary big" id="scanBtn" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></svg> امسح عداد</button>
+  <div class="row2">
+    <button class="btn" id="photoBtn" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg> صوّر عداد</button>
+    <button class="btn" id="typeBtn" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg> اكتب رقم</button>
+  </div>
+
+  <h2>الكشف <small id="listInfo"></small></h2>
+  <div class="row3">
+    <button class="btn" id="pageCamBtn" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg> صوّر صفحة</button>
+    <button class="btn" id="pageGalBtn" type="button"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg> صفحة من المعرض</button>
+    <button class="btn" id="fileBtn" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M8 13h8M8 17h8"/></svg> ملف Excel / PDF</button>
+    <button class="btn" id="pasteBtn" type="button"><svg class="ic" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> الصق أرقام</button>
+  </div>
+  <input class="search" id="q" type="search" inputmode="numeric" placeholder="دوّر على رقم عداد (أو آخر كم رقم)">
+  <div class="chips" id="filters">
+    <button class="chip" data-f="left" aria-pressed="true" type="button">الباقي</button>
+    <button class="chip" data-f="done" aria-pressed="false" type="button">انفحص</button>
+    <button class="chip" data-f="unsure" aria-pressed="false" type="button">بدّه تأكيد</button>
+    <button class="chip" data-f="all" aria-pressed="false" type="button">الكل</button>
+  </div>
+  <div class="list" id="list"></div>
+  <button class="btn danger more" id="newBtn" type="button" hidden>ابدأ كشف جديد</button>
+
+  <input type="file" id="pageCamIn" accept="image/*" capture="environment" hidden>
+  <input type="file" id="pageGalIn" accept="image/*" multiple hidden>
+  <input type="file" id="fileIn" accept=".xlsx,.xls,.xlsm,.ods,.csv,.pdf,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden>
+  <input type="file" id="meterIn" accept="image/*" capture="environment" hidden>
+</div>
+
+<div id="scan" hidden>
+  <video id="vid" playsinline muted></video>
+  <div class="guide" id="guide"></div>
+  <div class="top">
+    <button class="sbtn" id="scanClose" type="button" aria-label="سكّر"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    <div class="t" id="scanTitle">وجّه الكاميرا على باركود العداد</div>
+    <button class="sbtn" id="torchBtn" type="button" aria-pressed="false" aria-label="الفلاش" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg></button>
+  </div>
+  <div class="target" id="target" hidden></div>
+  <div class="bottom">
+    <div class="sess" id="sess"></div>
+    <div id="scanRes"><div class="shint">الباركود اللي فوق «No.» أو فوق رقم العداد</div></div>
+  </div>
+</div>
+
+<script src="meter-reader.js"></script>
+<script>
+"use strict";
+// كشف العدادات — a stand-alone app: the meter list and the cabinet scanning, all on this phone
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const AR = "٠١٢٣٤٥٦٧٨٩", toLatin = s => String(s).replace(/[٠-٩]/g, d => AR.indexOf(d)).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+const METER = /^20[0-3]\d{7}$/;                  // the company's meter numbers: 20 + year + serial (10 digits)
+// the subscriber number in full: 10 digits = town code (3) + subscriber (7), e.g. 0010050653, 1450000551.
+// Town codes 077–079 look like mobiles and 200–203 like meters, so on photos the column decides.
+const TOWN_OK = c => (c >= 1 && c <= 329) || (c >= 500 && c <= 513) || c === 900;
+const isFull = d => /^\d{10}$/.test(d) && TOWN_OK(parseInt(d.slice(0, 3), 10)) && +d.slice(3) > 0;
+const plainFull = d => isFull(d) && !METER.test(d) && !/^07[789]/.test(d);
+const subTxt = f => f ? `اشتراك ${parseInt(f.slice(3), 10)} · بلدة ${parseInt(f.slice(0, 3), 10)}` : "";
+const isMeterLike = s => /^\d{7,12}$/.test(s) && !/^89/.test(s);
+const ham = (a, b) => { if (a.length !== b.length) return 9; let d = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d++; return d; };
+const hhmm = t => new Date(t).toLocaleTimeString("ar-JO-u-nu-latn", {hour: "numeric", minute: "2-digit"});
+let toastT; function toast(m, ms){ let t = $(".toast"); if (!t){ t = document.createElement("div"); t.className = "toast"; document.body.append(t); } t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, ms || 2600); }
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch(e){} };
+
+// ---------- storage (IndexedDB, all on this phone) ----------
+const DB = (() => {
+  let dbp;
+  const db = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open("meters-app", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  const tx = (mode, fn) => db().then(d => new Promise((res, rej) => { const t = d.transaction("kv", mode), s = t.objectStore("kv"), q = fn(s); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }));
+  return { get: k => tx("readonly", s => s.get(k)), put: (k, v) => tx("readwrite", s => s.put(v, k)), del: k => tx("readwrite", s => s.delete(k)), keys: () => tx("readonly", s => s.getAllKeys()) };
+})();
+// L = {items:[{n, alt:[], p:pageId, b:[x,y,w,h] (0..1 of the page), c, src, v:time|null, r:row}], pages:[{id, w, h, at}], at}
+let L = {items: [], pages: [], at: Date.now()};
+let byNum = new Map();
+const index = () => { byNum = new Map(); L.items.forEach(it => { byNum.set(it.n, it); (it.alt || []).forEach(a => { if (!byNum.has(a)) byNum.set(a, it); }); }); };
+const save = () => { index(); return DB.put("list", L).catch(e => toast("ما قدرت أحفظ: " + e.message)); };
+
+// ---------- crops of the list photo (shows the whole row, so the address can be checked too) ----------
+const pageURL = new Map();
+async function pageSrc(id){ if (pageURL.has(id)) return pageURL.get(id); const b = await DB.get("pg:" + id); const u = b ? URL.createObjectURL(b) : ""; pageURL.set(id, u); return u; }
+async function rowCrop(it){
+  if (!it || !it.p || !it.b) return "";
+  const pg = L.pages.find(p => p.id === it.p), src = await pageSrc(it.p); if (!pg || !src) return "";
+  const img = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); if (!img) return "";
+  // the meter cell and the start of its address (the address column is to its right on the printed list)
+  const [x, y, w, h] = it.b, W = img.naturalWidth, H = img.naturalHeight;
+  const x0 = Math.max(0, (x - w * 0.25) * W), x1 = Math.min(W, (x + w * 2.7) * W);
+  const y0 = Math.max(0, (y - h * 0.75) * H), y1 = Math.min(H, (y + h * 1.75) * H);
+  const cv = document.createElement("canvas"), sw = x1 - x0, sh = y1 - y0, sc = Math.min(2, 900 / sw);
+  cv.width = Math.round(sw * sc); cv.height = Math.round(sh * sc);
+  const ctx = cv.getContext("2d"); ctx.drawImage(img, x0, y0, sw, sh, 0, 0, cv.width, cv.height);
+  ctx.strokeStyle = "#E0A100"; ctx.lineWidth = 3; ctx.strokeRect((x * W - x0 - 4) * sc, (y * H - y0 - 3) * sc, (w * W + 8) * sc, (h * H + 6) * sc);
+  return cv.toDataURL("image/jpeg", .8);
+}
+
+// ---------- main screen ----------
+let filter = "left", shown = 60;
+function render(){
+  const n = L.items.length, done = L.items.filter(i => i.v).length;
+  $("#sub").textContent = n ? `${new Date(L.at).toLocaleDateString("en-GB")} · ${L.pages.length} صفحة` : "ابدأ بإدخال الكشف";
+  $("#stats").innerHTML = `<div><b>${n}</b><span>بالكشف</span></div><div class="ok"><b>${done}</b><span>انفحص</span></div><div><b>${n - done}</b><span>باقي</span></div>
+    <div class="bar"><i style="width:${n ? Math.round(done * 100 / n) : 0}%"></i></div>`;
+  const uns = L.items.filter(i => i.u && !i.v).length;
+  $("#listInfo").textContent = n ? `· ${n} رقم${uns ? ` · ${uns} بدهم تأكيد` : ""}` : "";
+  $("#newBtn").hidden = !n;
+  document.querySelectorAll("#filters .chip").forEach(c => c.setAttribute("aria-pressed", c.dataset.f === filter));
+  const q = toLatin($("#q").value).replace(/\D/g, "");
+  let items = L.items.slice();
+  if (q) items = items.filter(i => i.n.includes(q) || (i.alt || []).some(a => a.includes(q)) || (i.s || "").includes(q));
+  else if (filter === "left") items = items.filter(i => !i.v);
+  else if (filter === "done") items = items.filter(i => i.v).sort((a, b) => b.v - a.v);
+  else if (filter === "unsure") items = items.filter(i => i.u);
+  const pgNo = id => L.pages.findIndex(p => p.id === id) + 1;
+  let html = items.slice(0, shown).map(i => `<button class="it${i.v ? " done" : i.u ? " unsure" : ""}" data-n="${i.n}" type="button"><span class="dot"></span><span><span class="n">${i.n}</span>${i.s ? `<span class="s">${i.s}</span>` : ""}</span>
+      <span class="m">${i.v ? "انفحص " + hhmm(i.v) : i.u ? "بدّه تأكيد" : ""}${i.p ? `<br>ص${pgNo(i.p)} · سطر ${i.r || "?"}` : i.src === "file" ? "<br>من ملف" : i.src === "paste" ? "<br>ملصوق" : "<br>يدوي"}</span></button>`).join("");
+  if (!items.length){
+    html = n ? `<div class="empty">${q ? (q.length >= 7 && METER.test(q) ? `الرقم ${q} مش بالكشف.<br><button class="btn sm" id="addQ" type="button" style="margin-top:10px">أضفه للكشف</button>` : "ما في رقم بهالشكل") : filter === "left" ? "خلصت كل الكشف 👏" : "ما في إشي هون"}</div>`
+             : `<div class="empty">دخّل الكشف: ملف (Excel أو PDF) من «ملف Excel / PDF»، أو صوّر صفحاته (كل صفحة لحال، مسطّحة وواضحة).<br>بعدين عند الخزانة اضغط «امسح عداد».</div>`;
+  }
+  if (items.length > shown) html += `<button class="btn more" id="moreBtn" type="button">اعرض كمان (${items.length - shown})</button>`;
+  $("#list").innerHTML = html;
+  const add = $("#addQ"); if (add) add.onclick = () => { addManual(q); $("#q").value = ""; render(); };
+  const more = $("#moreBtn"); if (more) more.onclick = () => { shown += 100; render(); };
+}
+$("#q").oninput = () => { shown = 60; render(); };
+$("#filters").onclick = e => { const c = e.target.closest(".chip"); if (!c) return; filter = c.dataset.f; shown = 60; render(); };
+$("#list").onclick = e => { const b = e.target.closest(".it"); if (b) openItem(b.dataset.n); };
+// add / complete list rows [{n, s}] — an existing meter only gets its missing subscriber number
+function mergeRows(rows, src){
+  let added = 0, linked = 0, dup = 0;
+  for (const r of rows){
+    if (!METER.test(r.n)) continue;
+    const it = byNum.get(r.n);
+    if (it){ dup++; if (r.s && !it.s){ it.s = r.s; linked++; } continue; }
+    L.items.push({n: r.n, s: r.s || "", alt: [], c: 1, src, v: null}); byNum.set(r.n, L.items[L.items.length - 1]); added++; if (r.s) linked++;
+  }
+  save();
+  const withS = rows.filter(r => r.s).length;
+  return {added, linked, dup, msg: `انضاف ${added} عداد${dup ? ` (${dup} كانوا موجودين)` : ""}${rows.length ? ` · ${withS} منهم مع رقم الاشتراك` : ""}`};
+}
+function addManual(n, src){
+  if (byNum.has(n)) return byNum.get(n);
+  const it = {n, alt: [], c: 1, src: src || "manual", v: null};
+  L.items.push(it); save(); return it;
+}
+
+// ---------- sheet ----------
+function sheet(html){ closeSheet(); const s = document.createElement("div"); s.className = "scrim"; s.onclick = closeSheet; const d = document.createElement("div"); d.className = "sheet"; d.innerHTML = html; document.body.append(s, d); d.querySelectorAll(".x").forEach(b => b.onclick = closeSheet); return d; }
+function closeSheet(){ document.querySelectorAll(".scrim,.sheet").forEach(e => e.remove()); }
+const X = `<button class="btn sm x" type="button">سكّر</button>`;
+
+async function openItem(n){
+  const it = byNum.get(n); if (!it) return;
+  const d = sheet(`<h3>عداد ${esc(it.n)} ${X}</h3>
+    ${it.p ? `<div id="cropBox" class="hint">جاري عرض السطر من الكشف…</div>` : ""}
+    ${it.u ? `<div class="note warn">القراءة من الصورة مش أكيدة — قارن الرقم بالصورة وصلّحه إذا لزم.${(it.alt || []).length ? `<br>قراءات تانية: <b dir="ltr">${it.alt.map(esc).join(" / ")}</b>` : ""}</div>` : ""}
+    <p class="hint" style="margin:10px 2px 0">رقم العداد</p>
+    <div class="rv" style="margin-top:4px"><input type="text" id="numEd" inputmode="numeric" value="${esc(it.n)}"></div>
+    <p class="hint" style="margin:10px 2px 0">رقم الاشتراك (10 خانات)${it.s ? " — " + subTxt(it.s) : ""}</p>
+    <div class="rv" style="margin-top:4px"><input type="text" id="subEd" inputmode="numeric" placeholder="0010050653" value="${esc(it.s || "")}"><button class="btn sm" id="numSave" type="button">حفظ</button></div>
+    ${it.v ? `<div class="note ok">انفحص الساعة ${hhmm(it.v)}</div>` : ""}
+    <button class="btn primary big" id="findIt" type="button" style="margin-top:12px">🎯 دوّر عليه بالكاميرا</button>
+    <div class="row2"><button class="btn" id="tg" type="button">${it.v ? "رجّعه «مش منفحص»" : "علّمه «انفحص»"}</button><button class="btn danger" id="rm" type="button">احذفه من الكشف</button></div>`);
+  if (it.p){ const u = await rowCrop(it); const cb = d.querySelector("#cropBox"); if (cb) cb.outerHTML = u ? `<img class="crop" src="${u}" alt="">` : ""; }
+  d.querySelector("#numSave").onclick = () => {
+    const v = toLatin(d.querySelector("#numEd").value).replace(/\D/g, "");
+    if (!/^\d{7,12}$/.test(v)) return toast("الرقم لازم يكون أرقام بس (10 خانات عادةً)");
+    if (v !== it.n && byNum.has(v) && byNum.get(v) !== it) return toast("هالرقم موجود بالكشف أصلاً");
+    const sv = toLatin(d.querySelector("#subEd").value).replace(/\D/g, "");
+    if (sv && !isFull(sv.padStart(10, "0"))) return toast("رقم الاشتراك لازم يكون 10 خانات، مثل 0010050653");
+    if (v !== it.n){ it.alt = [...new Set([it.n, ...(it.alt || [])])].filter(a => a !== v).slice(0, 3); it.n = v; }
+    it.s = sv ? sv.padStart(10, "0") : ""; it.u = false; save(); closeSheet(); render(); toast("انحفظ ✓");
+  };
+  d.querySelector("#findIt").onclick = () => { closeSheet(); TARGET = it.n; openScanner(); };
+  d.querySelector("#tg").onclick = () => { it.v = it.v ? null : Date.now(); save(); closeSheet(); render(); };
+  d.querySelector("#rm").onclick = () => { if (!confirm("أحذف " + it.n + " من الكشف؟")) return; L.items = L.items.filter(x => x !== it); save(); closeSheet(); render(); };
+}
+
+$("#newBtn").onclick = async () => {
+  if (!confirm("بدك تمسح الكشف الحالي كامل (الأرقام وصور الصفحات) وتبدأ كشف جديد؟")) return;
+  for (const p of L.pages) await DB.del("pg:" + p.id).catch(() => {});
+  pageURL.forEach(u => u && URL.revokeObjectURL(u)); pageURL.clear();
+  L = {items: [], pages: [], at: Date.now()}; await save(); render(); toast("تمام — كشف جديد");
+};
+
+// ---------- paste numbers (from Excel / WhatsApp) ----------
+$("#pasteBtn").onclick = () => {
+  const d = sheet(`<h3>الصق أرقام العدادات ${X}</h3><p class="hint" style="margin-top:0">انسخ من ملف (Excel) أو من رسالة والصقه هون. كل سطر فيه رقم عداد (بيبلّش بـ20) وإذا معه رقم اشتراك 10 خانات (بيبلّش بـ00) بينربطوا ببعض.</p>
+    <textarea id="pasteTx" placeholder="2024434860&#10;2021025103&#10;…"></textarea><button class="btn primary big" id="pasteGo" type="button">أضف للكشف</button>`);
+  d.querySelector("#pasteGo").onclick = () => {
+    const rows = [];
+    toLatin(d.querySelector("#pasteTx").value).split(/\r?\n/).forEach(line => {
+      const t = line.match(/\d+/g) || [], ms = t.filter(x => METER.test(x)), fs = t.filter(x => plainFull(x.padStart(10, "0"))).map(x => x.padStart(10, "0"));
+      ms.forEach((m, k) => rows.push({n: m, s: ms.length === fs.length ? fs[k] : fs.length === 1 && ms.length === 1 ? fs[0] : ""}));
+    });
+    const r = mergeRows(rows, "paste");
+    closeSheet(); render(); toast(rows.length ? r.msg : "ما لقيت أرقام عدادات بالنص");
+  };
+};
+
+// ---------- list from a file (Excel / CSV / PDF from the office): exact, no reading of photos ----------
+const loadScript = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("ما قدرت أحمّل " + src + " — بدّه إنترنت أول مرة")); document.head.append(s); });
+const digitsOf = v => typeof v === "number" ? String(Math.round(v)) : toLatin(String(v == null ? "" : v)).replace(/\D/g, "");
+// a table (array of rows of cells) -> [{n, s}]: columns found by their header, or else by what they hold
+function rowsFromTable(tab){
+  const out = []; if (!tab.length) return out;
+  const width = Math.max(...tab.map(r => r.length));
+  let mc = -1, fc = -1, tc = -1, sc = -1;
+  for (let r = 0; r < Math.min(tab.length, 40) && mc < 0; r++){
+    const row = tab[r].map(v => String(v == null ? "" : v));
+    row.forEach((v, c) => {
+      if (/العداد/.test(v) && mc < 0) mc = c;
+      if (/(الاشتراك|المشترك)/.test(v) && /(10|١٠|كامل|خانات)/.test(v)) fc = c;
+      else if (/رقم\s*(الاشتراك|المشترك)/.test(v) && sc < 0) sc = c;
+      if (/^\s*(البلدة|رقم البلدة)\s*$/.test(v)) tc = c;
+    });
+  }
+  const count = test => { const n = new Array(width).fill(0); tab.forEach(r => r.forEach((v, c) => { if (test(digitsOf(v))) n[c]++; })); return n; };
+  const argmax = a => a.reduce((bi, v, i) => (v > a[bi] ? i : bi), 0);
+  const mCnt = count(d => METER.test(d)), fCnt = count(d => d.length >= 8 && d.length <= 10 && plainFull(d.padStart(10, "0")));
+  if (mc < 0 || mCnt[mc] < 1) mc = argmax(mCnt);
+  if ((fc < 0 || fCnt[fc] < 1) && Math.max(...fCnt) >= 2) fc = argmax(fCnt);
+  if (!mCnt[mc]) return out;
+  for (const r of tab){
+    const n = digitsOf(r[mc]); if (!METER.test(n)) continue;
+    let sv = "";
+    if (fc >= 0){ const d = digitsOf(r[fc]); if (d.length >= 6 && d.length <= 10 && isFull(d.padStart(10, "0"))) sv = d.padStart(10, "0"); }
+    if (!sv && tc >= 0 && sc >= 0){ const t = digitsOf(r[tc]), b = digitsOf(r[sc]); if (t && b && t.length <= 3 && b.length <= 7) sv = t.padStart(3, "0") + b.padStart(7, "0"); }
+    out.push({n, s: sv});
+  }
+  return out;
+}
+async function rowsFromSheet(file){
+  if (typeof XLSX === "undefined") await loadScript("xlsx.full.min.js");
+  const wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), {type: "array"});
+  let out = [];
+  for (const name of wb.SheetNames) out = out.concat(rowsFromTable(XLSX.utils.sheet_to_json(wb.Sheets[name], {header: 1, raw: true, defval: ""})));
+  return out;
+}
+let pdfjsP = null;
+async function rowsFromPdf(file, onProg){
+  const pdfjs = await (pdfjsP || (pdfjsP = import(new URL("pdf.min.js", location.href).href)));
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdf.worker.min.js", location.href).href;
+  const doc = await pdfjs.getDocument({data: new Uint8Array(await file.arrayBuffer())}).promise;
+  let out = [], textless = [];
+  for (let p = 1; p <= doc.numPages; p++){
+    const page = await doc.getPage(p), tc = await page.getTextContent();
+    // one text piece can hold two cells ("1 0010067963"): every number in it becomes its own token
+    const items = [];
+    for (const it of tc.items){ const str = toLatin(it.str || ""), L0 = Math.max(1, str.length), h = Math.abs(it.transform[3]) || it.height || 8;
+      for (const m of str.matchAll(/\d+/g)) items.push({s: m[0], x: it.transform[4] + it.width * m.index / L0, y: it.transform[5], w: it.width * m[0].length / L0, h}); }
+    if (items.length < 5){ textless.push(page); continue; }   // no text layer: a scanned page
+    // numbers split over two text pieces are joined back
+    const toks = []; items.sort((a, b) => (b.y - a.y) || (a.x - b.x));
+    for (const it of items){ const last = toks[toks.length - 1];
+      const good = d => METER.test(d) || isFull(d);   // joined only when the pieces make a whole number that neither is alone
+      if (last && Math.abs(last.y - it.y) < 0.3 * it.h && it.x > last.x && it.x - (last.x + last.w) < 0.25 * it.h && !good(last.s) && !good(it.s) && good(last.s + it.s)){ last.s += it.s; last.w = it.x + it.w - last.x; }
+      else toks.push(Object.assign({}, it)); }
+    // meter cell ↔ subscriber cell: a row's cells are not always on one text line (wrapped addresses),
+    // so they are paired like in a photo, from their positions on the page
+    const vp = page.getViewport({scale: 1}), PH = vp.height, PW = vp.width;
+    const cell = (t, d) => ({n: d, c: 1, u: false, alt: [], cx: (t.x + t.w / 2) / PW, cy: 1 - t.y / PH, b: [t.x / PW, 1 - (t.y + t.h) / PH, t.w / PW, t.h / PH]});
+    const M = [], F = [];
+    for (const t of toks){ const d = t.s.replace(/\D/g, ""); if (d.length !== t.s.replace(/[\s‎‏]/g, "").length) continue;
+      if (METER.test(d)) M.push(cell(t, d)); else if (plainFull(d)) F.push(cell(t, d)); }
+    pairRows(M, F, toks.map(t => ({cx: (t.x + t.w / 2) / PW, cy: 1 - t.y / PH})));
+    out = out.concat(M.map(m => ({n: m.n, s: m.s || ""})));
+    onProg && onProg(p / doc.numPages);
+  }
+  return {rows: out, textless};
+}
+async function importFile(f){
+  const d = sheet(`<h3>استيراد الكشف من ملف</h3><p class="hint" id="fiMsg">جاري القراءة…</p><div class="prog"><i id="fiBar" style="width:10%"></i></div>`);
+  const bar = p => { const b = d.querySelector("#fiBar"); if (b) b.style.width = Math.round(10 + p * 90) + "%"; };
+  try {
+    let rows = [];
+    if (/\.pdf$/i.test(f.name) || f.type === "application/pdf"){
+      const r = await rowsFromPdf(f, bar); rows = r.rows;
+      if (r.textless.length){
+        // a scanned PDF (pictures, no text): its pages are read like photos
+        d.querySelector("#fiMsg").textContent = `في ${r.textless.length} صفحة صورة مش نص — بقراها متل الصور…`;
+        const files = [];
+        for (const page of r.textless){ const vp = page.getViewport({scale: 3}), cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height;
+          await page.render({canvasContext: cv.getContext("2d"), viewport: vp}).promise; files.push(await new Promise(res => cv.toBlob(res, "image/jpeg", .92))); }
+        if (rows.length){ const m = mergeRows(rows, "file"); toast(m.msg); }
+        closeSheet(); render(); return addPages(files);
+      }
+    } else rows = await rowsFromSheet(f);
+    if (!rows.length){ d.querySelector("#fiMsg").textContent = "ما لقيت أرقام عدادات بالملف (رقم العداد 10 خانات بيبلّش بـ20)."; return; }
+    const m = mergeRows(rows, "file"); closeSheet(); render(); toast(m.msg, 4000);
+  } catch(e){ d.querySelector("#fiMsg").textContent = "ما قدرت أقرأ الملف: " + (e.message || e); }
+}
+$("#fileBtn").onclick = () => $("#fileIn").click();
+$("#fileIn").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) importFile(f); };
+
+// ---------- reading list pages ----------
+const LINK_PHOTOS = false;
+let readerP = null;
+function loadReader(){
+  return readerP || (readerP = fetch("model-paper.json").then(r => { if (!r.ok) throw new Error("model"); return r.json(); }).then(m => DigitReader.setNet(m, "paper"))
+    .catch(e => { readerP = null; throw e; }));
+}
+async function grayOf(bmp, maxSide){ return DigitReader.turnedGray(bmp, 0, maxSide); }
+// the page is read in a background worker (the screen keeps working); without workers, here
+let mw = null;
+function scanInWorker(bmp, onProg){
+  return new Promise((res, rej) => {
+    try { mw = mw || new Worker("meter-worker.js"); } catch(e){ mw = false; }
+    if (!mw) return rej(new Error("no-worker"));
+    const id = Date.now() + Math.random();
+    const h = e => { const m = e.data; if (m.id !== id) return;
+      if (m.prog !== undefined) return onProg && onProg(m.prog);
+      mw.removeEventListener("message", h); m.err ? rej(new Error(m.err)) : res({rot: m.rot, cands: m.cands}); };
+    mw.addEventListener("message", h); mw.onerror = () => { mw.removeEventListener("message", h); mw = false; rej(new Error("worker")); };
+    mw.postMessage({id, bmp}, [bmp]);
+  });
+}
+// cells read in several passes: merged by position, the reading with the most (confident) votes wins
+function cluster(cands){
+  const cl = [];
+  for (const c of cands){
+    const cy = c.y + c.h / 2, cx = c.x + c.w / 2;
+    const m = cl.find(k => Math.abs(k.cy - cy) < 0.55 * k.h && Math.abs(k.cx - cx) < 0.5 * k.w);
+    if (m) m.list.push(c); else cl.push({cy, cx, h: c.h, w: c.w, list: [c]});
+  }
+  return cl.map(k => {
+    const score = new Map(), best = new Map();
+    k.list.forEach(c => { score.set(c.d, (score.get(c.d) || 0) + c.conf); best.set(c.d, Math.max(best.get(c.d) || 0, c.conf)); });
+    const order = [...score.keys()].sort((a, b) => score.get(b) - score.get(a)), n = order[0];
+    const top = k.list.filter(c => c.d === n).sort((a, b) => b.conf - a.conf)[0], votes = k.list.filter(c => c.d === n).length;
+    return {n, alt: order.slice(1, 4), c: best.get(n), u: order.length > 1 || best.get(n) < 0.9 || votes < 2, b: [top.x, top.y, top.w, top.h], cx: k.cx, cy: k.cy};
+  });
+}
+// meter cell ↔ subscriber cell of the same row. The two columns are far apart and a photo is never
+// straight; the rows are evenly spaced, so a "best fit" can lock onto the wrong row. Instead the tilt of the
+// rows is measured where it is safe — between each meter and the cells just beside it — and carried across
+// to the subscriber column: predicted y = y(meter) + tilt(y) · (x(subscriber column) − x(meter)).
+function pairRows(M, F, all){
+  if (!M.length || !F.length) return false;
+  const med = a => { const x = a.slice().sort((p, q) => p - q); return x.length ? x[Math.floor(x.length / 2)] : 0; };
+  const ys = M.map(m => m.cy).sort((a, b) => a - b), gaps = [];
+  for (let i = 1; i < ys.length; i++) if (ys[i] - ys[i - 1] > 0.004) gaps.push(ys[i] - ys[i - 1]);
+  const rowH = gaps.length ? med(gaps) : med(M.map(m => m.b[3])) * 1.7;
+  // tilt samples: for each meter, the nearest-in-height cell on each side, a little away
+  const obs = [];
+  for (const m of M){
+    for (const side of [-1, 1]){
+      let bestO = null;
+      for (const o of all){ if (o.num === false) continue; const dx = (o.cx - m.cx) * side; if (dx < 0.03 || dx > 0.14) continue; const dy = o.cy - m.cy; if (Math.abs(dy) > 0.45 * rowH) continue;
+        if (!bestO || Math.abs(dy) < Math.abs(bestO[1])) bestO = [o.cx - m.cx, dy]; }
+      if (bestO) obs.push([m.cy, bestO[1] / bestO[0]]);
+    }
+  }
+  // tilt as a straight function of height (a keystone photo tilts more at one end), fitted with outliers dropped
+  let t0 = obs.length ? med(obs.map(o => o[1])) : 0, t1 = 0;
+  for (let it = 0; it < 3 && obs.length >= 6; it++){
+    const res = obs.map(([y, t]) => Math.abs(t - (t0 + t1 * y))), cut = med(res) * 2.5 + 1e-4, use = obs.filter((o, i) => res[i] <= cut);
+    const n = use.length, my = use.reduce((a, o) => a + o[0], 0) / n, mt = use.reduce((a, o) => a + o[1], 0) / n;
+    const vy = use.reduce((a, o) => a + (o[0] - my) ** 2, 0); t1 = vy > 1e-6 ? use.reduce((a, o) => a + (o[0] - my) * (o[1] - mt), 0) / vy : 0; t0 = mt - t1 * my;
+  }
+  // where the subscriber column is, at each height
+  const fy = F.map(f => f.cy), fx = F.map(f => f.cx), n = F.length, mfy = fy.reduce((a, b) => a + b, 0) / n, mfx = fx.reduce((a, b) => a + b, 0) / n;
+  const vfy = fy.reduce((a, y) => a + (y - mfy) ** 2, 0), k = vfy > 1e-6 && n > 2 ? fy.reduce((a, y, i) => a + (y - mfy) * (fx[i] - mfx), 0) / vfy : 0;
+  const colX = y => mfx + k * (y - mfy);
+  const tight = 0.33 * rowH; let linked = 0;
+  // follow the row from the meter cell to the subscriber column, box by box (words and numbers): each step is
+  // short, so a tilted or bent page cannot make it jump a row; a gap left at the end is crossed with the tilt
+  const boxes = all.filter(o => o.w);
+  const follow = m => {
+    const tx = colX(m.cy), dir = Math.sign(tx - m.cx) || 1;
+    let y = m.cy, x = dir > 0 ? m.b[0] + m.b[2] : m.b[0];
+    for (let st = 0; st < 80 && (tx - x) * dir > 0.03; st++){
+      let best = null;
+      for (const o of boxes){ const nearE = dir > 0 ? o.x : o.x + o.w, farE = dir > 0 ? o.x + o.w : o.x, ahead = (nearE - x) * dir;
+        if (ahead < -0.015 || ahead > 0.07 || (farE - x) * dir < 0.004) continue;
+        const dy = Math.abs(o.cy - y); if (dy > 0.4 * rowH) continue;
+        const sc = dy + 0.15 * Math.max(0, ahead); if (!best || sc < best.sc) best = {o, sc, farE}; }
+      if (!best) break;
+      y = y * 0.3 + best.o.cy * 0.7; x = best.farE;
+    }
+    return y + (t0 + t1 * y) * (tx - x);
+  };
+  for (const m of M.slice().sort((p, q) => p.cy - q.cy)){
+    const p = follow(m);
+    const near = F.filter(x => !x.used && Math.abs(x.cy - p) < tight).sort((x, y) => Math.abs(x.cy - p) - Math.abs(y.cy - p));
+    if (near.length === 1 || (near.length > 1 && Math.abs(near[1].cy - p) > 2 * Math.abs(near[0].cy - p))){ const f = near[0]; f.used = true; m.s = f.n; m.su = f.u; m.sb = f.b; linked++; }
+  }
+  return linked;
+}
+async function readPage(file, onProg){
+  let bmp; try { bmp = await createImageBitmap(file, {imageOrientation: "from-image"}); } catch(e){ bmp = await createImageBitmap(file); }
+  let res;
+  try { res = await scanInWorker(await createImageBitmap(bmp), onProg); }
+  catch(e){ await loadReader(); res = await DigitReader.scanList(bmp, {}, onProg); }
+  // every 10-digit cell, merged over the passes
+  const C10 = [];
+  for (const c of res.cands){
+    let d = c.t.replace(/\D/g, ""), conf = c.conf;
+    if (/^20[0-3]\d{8,10}$/.test(d)){ d = d.slice(0, 10); conf *= 0.5; }   // a pen mark glued to the end
+    else if (d.length > 10 && d.length <= 13){
+      // a neighbouring cell glued on (the town code «1» next to 0010050653): keep the end that is a whole number
+      const tail = d.slice(-10), head = d.slice(0, 10);
+      if (plainFull(tail)) d = tail; else if (plainFull(head)) d = head; else continue;
+      conf *= 0.8;
+    }
+    if (d.length === 10) C10.push(Object.assign({}, c, {d, conf}));
+  }
+  const cells = cluster(C10);
+  // the meter column: a (slightly slanted) line through the meter-looking cells; other columns by their offset from it
+  const mc = cells.filter(c => METER.test(c.n)), slopes = [];
+  for (let i = 0; i < mc.length; i++) for (let j = i + 1; j < mc.length; j++) if (Math.abs(mc[j].cy - mc[i].cy) > 0.05) slopes.push((mc[j].cx - mc[i].cx) / (mc[j].cy - mc[i].cy));
+  const med = a => { const x = a.slice().sort((p, q) => p - q); return x.length ? x[Math.floor(x.length / 2)] : 0; };
+  const ka = med(slopes), kb = med(mc.map(c => c.cx - ka * c.cy));
+  cells.forEach(c => c.off = c.cx - (ka * c.cy + kb));
+  const colTol = Math.max(0.02, 1.2 * med(mc.map(c => c.b[2])) / 2);
+  const ms = cells.filter(c => Math.abs(c.off) < colTol && METER.test(c.n));
+  const rest = cells.filter(c => Math.abs(c.off) >= colTol).sort((a, b) => a.off - b.off), cols = [];
+  for (const c of rest){ const last = cols[cols.length - 1]; if (last && c.off - last[last.length - 1].off < colTol) last.push(c); else cols.push([c]); }
+  let fs = [];
+  for (const col of cols){ const good = col.filter(c => plainFull(c.n) && c.c >= 0.9).length;
+    if (good >= Math.max(4, 0.3 * ms.length) && good >= 0.6 * col.length && good > fs.filter(c => plainFull(c.n) && c.c >= 0.9).length) fs = col; }
+  fs = fs.filter(c => isFull(c.n));
+  // linking a meter to its subscriber from a photo is not reliable yet (a wrong link sends him to the wrong
+  // meter), so photos give the meters only; the link comes from an Excel / PDF file or is typed in
+  if (LINK_PHOTOS){ const allBox = res.cands.map(c => ({cx: c.x + c.w / 2, cy: c.y + c.h / 2, x: c.x, w: c.w, num: c.conf > 0.8 && /^\d{2,}$/.test(c.t)})); pairRows(ms, fs, allBox); }
+  const seen = new Map(); for (const o of ms){ const p = seen.get(o.n); if (!p || o.c > p.c) seen.set(o.n, o); }
+  const rows = [...seen.values()].sort((a, b) => a.cy - b.cy);
+  rows.forEach((o, i) => { o.r = i + 1; if (o.s && o.su) o.u = true; });
+  // the stored copy is turned like the reading, so the row crops line up
+  const side = res.rot % 180 !== 0, sw = bmp.width, sh = bmp.height, rw = side ? sh : sw, rh = side ? sw : sh, sc = Math.min(1, 2400 / Math.max(rw, rh));
+  const cv = document.createElement("canvas"); cv.width = Math.round(rw * sc); cv.height = Math.round(rh * sc);
+  const ctx = cv.getContext("2d"); ctx.translate(cv.width / 2, cv.height / 2); ctx.rotate(res.rot * Math.PI / 180); ctx.drawImage(bmp, -sw * sc / 2, -sh * sc / 2, sw * sc, sh * sc);
+  const blob = await new Promise(r => cv.toBlob(r, "image/jpeg", .85));
+  return {rows, blob, W: cv.width, H: cv.height, nFull: fs.length};
+}
+
+async function addPages(files){
+  for (let fi = 0; fi < files.length; fi++){
+    const f = files[fi];
+    const d = sheet(`<h3>قراءة الصفحة${files.length > 1 ? ` ${fi + 1} من ${files.length}` : ""}</h3><p class="hint" id="rpMsg">جاري القراءة… (بتاخد نص دقيقة تقريباً، وفيك تستعمل التلفون عادي)</p><div class="prog"><i id="rpBar"></i></div>`);
+    let pg;
+    try { pg = await readPage(f, p => { const b = d.querySelector("#rpBar"); if (b) b.style.width = Math.round(p * 100) + "%"; }); }
+    catch(e){ closeSheet(); toast("صار خطأ بالقراءة: " + e.message); continue; }
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const ok = await reviewPage(d, pg.rows, pg.blob, pg.W, pg.H, fi + 1 < files.length);
+    if (!ok) continue;
+    await DB.put("pg:" + id, pg.blob);
+    L.pages.push({id, w: pg.W, h: pg.H, at: Date.now()});
+    let added = 0, dup = 0, linked = 0;
+    for (const r of ok){
+      const it = byNum.get(r.n);
+      if (it){ dup++; if (r.s && !it.s){ it.s = r.s; linked++; } continue; }
+      L.items.push({n: r.n, s: r.s || "", alt: r.alt, c: r.c, u: r.u, b: r.b, p: id, r: r.r, src: "ocr", v: null}); byNum.set(r.n, L.items[L.items.length - 1]); added++; if (r.s) linked++;
+    }
+    await save(); render();
+    toast(`انضاف ${added} عداد من الصفحة${dup ? ` (${dup} مكررين)` : ""} · ${ok.filter(r => r.s).length} مربوطين برقم اشتراك`);
+  }
+}
+// shows the page with a box on every number read, so a row with no box (not read) stands out
+function reviewPage(d, rows, blob, W, H, moreAfter){
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(blob), uns = rows.filter(r => r.u), nS = rows.filter(r => r.s).length;
+    d.innerHTML = `<h3>قرأت ${rows.length} رقم عداد ${X}</h3>
+      ${rows.length < 15 ? `<div class="note warn" style="margin-top:0">قرأت أرقام قليلة. إذا الصفحة فيها أكثر، صوّرها من جديد: قرّب لحد ما الجدول يعبّي الشاشة، والإضاءة منيحة، وبدون ظل.</div>` : ""}
+      ${nS ? `<div class="note ok" style="margin-top:0">${nS} منهم مربوطين برقم الاشتراك (المربع الأزرق)</div>` : LINK_PHOTOS ? `<div class="note warn" style="margin-top:0">ما لقيت عمود «رقم الاشتراك من 10» بهالصورة — العدادات بتنضاف بدون ربط.</div>` : `<div class="note warn" style="margin-top:0">من الصورة بآخذ أرقام العدادات بس. ربطها بأرقام الاشتراك بيصير من ملف (Excel أو PDF)، أو بتكتبه لعداد معيّن من الكشف.</div>`}
+      <p class="hint">كل رقم انقرأ عليه مربع <b style="color:#2B7A4F">أخضر</b> (أو <b style="color:#C98A00">أصفر</b> إذا مش أكيد). <b>أي سطر بلا مربع ما انقرأ</b> — أضفه تحت.</p>
+      <div class="pageimg"><img src="${url}" alt=""><canvas id="ov"></canvas></div>
+      ${uns.length ? `<h2 style="margin-top:16px">بدهم تأكيد (${uns.length}) <small>قارن مع الصورة</small></h2>` : ""}
+      <div id="unsList"></div>
+      <h2 style="margin-top:16px">أضف رقم ما انقرأ</h2>
+      <div class="rv"><input type="text" id="addNum" inputmode="numeric" placeholder="رقم العداد 2024…"></div>
+      <div class="rv"><input type="text" id="addSub" inputmode="numeric" placeholder="رقم الاشتراك 0010… (إذا معك)"><button class="btn sm" id="addGo" type="button">أضف</button></div>
+      <div id="added" class="hint"></div>
+      <button class="btn primary big" id="rvOk" type="button">${moreAfter ? "حفظ والصفحة الجاية" : "حفظ الصفحة"}</button>`;
+    const img = d.querySelector(".pageimg img"), ov = d.querySelector("#ov");
+    const draw = () => { ov.width = W; ov.height = H; const ctx = ov.getContext("2d"); ctx.lineWidth = Math.max(3, W / 400);
+      const box = (b, col) => { const [x, y, w, h] = b; ctx.strokeStyle = col; ctx.strokeRect(x * W - 4, y * H - 3, w * W + 8, h * H + 6); };
+      rows.forEach(r => { box(r.b, r.u ? "#E0A100" : "#1F9D55"); if (r.sb) box(r.sb, "#2A6FDB"); }); };
+    img.onload = draw;
+    const list = d.querySelector("#unsList");
+    list.innerHTML = uns.map((r, i) => `<div class="card" style="padding:10px 12px"><canvas data-i="${i}" style="width:100%;border-radius:8px"></canvas>
+      <div class="rv"><input type="text" data-i="${i}" data-k="n" inputmode="numeric" value="${r.n}"><button class="btn sm del" data-i="${i}" type="button">مش رقم</button></div>
+      ${r.s !== undefined ? `<div class="rv"><input type="text" data-i="${i}" data-k="s" inputmode="numeric" placeholder="رقم الاشتراك" value="${r.s || ""}"></div>` : ""}
+      ${r.alt.length ? `<p class="hint" style="margin:4px 0 0">قراءات تانية: <span dir="ltr">${r.alt.join(" / ")}</span></p>` : ""}</div>`).join("");
+    const im2 = new Image(); im2.onload = () => {
+      list.querySelectorAll("canvas").forEach(c => { const r = uns[+c.dataset.i], [x, y, w, h] = r.b;
+        const sx = Math.max(0, (x - w * 0.15) * W), sy = Math.max(0, (y - h * 0.6) * H), sw = Math.min(W - sx, w * 1.3 * W), sh = Math.min(H - sy, h * 2.2 * H);
+        c.width = Math.round(sw); c.height = Math.round(sh); c.getContext("2d").drawImage(im2, sx, sy, sw, sh, 0, 0, c.width, c.height); });
+    }; im2.src = url;
+    list.querySelectorAll(".del").forEach(b => b.onclick = () => { uns[+b.dataset.i].drop = true; b.closest(".card").style.opacity = .35; });
+    const extra = [];
+    d.querySelector("#addGo").onclick = () => { const v = toLatin(d.querySelector("#addNum").value).replace(/\D/g, ""), sv = toLatin(d.querySelector("#addSub").value).replace(/\D/g, "");
+      if (!/^\d{7,12}$/.test(v)) return toast("اكتب رقم العداد كامل");
+      if (sv && !isFull(sv.padStart(10, "0"))) return toast("رقم الاشتراك 10 خانات، مثل 0010050653");
+      if (rows.some(r => r.n === v) || extra.some(x => x.n === v)) return toast("موجود");
+      extra.push({n: v, s: sv ? sv.padStart(10, "0") : "", alt: [], c: 1, u: false, b: null, r: null});
+      d.querySelector("#addNum").value = d.querySelector("#addSub").value = ""; d.querySelector("#added").textContent = "انضاف: " + extra.map(x => x.n).join("، "); };
+    const finish = ok => { URL.revokeObjectURL(url); resolve(ok); };
+    d.querySelectorAll(".x").forEach(b => b.onclick = () => { closeSheet(); finish(null); });
+    document.querySelector(".scrim").onclick = null;
+    d.querySelector("#rvOk").onclick = () => {
+      list.querySelectorAll("input").forEach(inp => { const r = uns[+inp.dataset.i], v = toLatin(inp.value).replace(/\D/g, "");
+        if (inp.dataset.k === "s"){ if (v && isFull(v.padStart(10, "0")) && v.padStart(10, "0") !== r.s){ r.s = v.padStart(10, "0"); } else if (!v) r.s = ""; return; }
+        if (/^\d{7,12}$/.test(v) && v !== r.n){ r.alt = [r.n, ...r.alt.filter(a => a !== v)].slice(0, 3); r.n = v; r.u = false; } });
+      const out = rows.filter(r => !r.drop).concat(extra);
+      closeSheet(); finish(out);
+    };
+  });
+}
+$("#pageCamBtn").onclick = () => $("#pageCamIn").click();
+$("#pageGalBtn").onclick = () => $("#pageGalIn").click();
+$("#pageCamIn").onchange = e => { const f = [...e.target.files]; e.target.value = ""; if (f.length) addPages(f); };
+$("#pageGalIn").onchange = e => { const f = [...e.target.files]; e.target.value = ""; if (f.length) addPages(f); };
+
+// ---------- barcodes ----------
+let BD;   // native detector (Android Chrome), or false
+async function detector(){
+  if (BD !== undefined) return BD;
+  try { BD = ("BarcodeDetector" in window && (await BarcodeDetector.getSupportedFormats()).includes("code_128")) ? new BarcodeDetector({formats: ["code_128"]}) : false; } catch(e){ BD = false; }
+  return BD;
+}
+let zxP = null;
+function zxing(){
+  return zxP || (zxP = new Promise((res, rej) => { const s = document.createElement("script"); s.src = "zxing-reader.js"; s.onload = () => {
+      ZXingWASM.prepareZXingModule({overrides: {locateFile: (p, pre) => p.endsWith(".wasm") ? new URL("zxing_reader.wasm", location.href).href : pre + p}});
+      res(ZXingWASM); }; s.onerror = () => { zxP = null; rej(new Error("zxing")); }; document.head.append(s); }));
+}
+const meterCodes = vals => [...new Set(vals.map(v => toLatin(String(v || "")).replace(/^No\.?/i, "").replace(/\D/g, "")).filter(isMeterLike))];
+async function decodeSource(src, w, h){   // src: video / image bitmap
+  const bd = await detector();
+  if (bd){ try { const r = await bd.detect(src); const c = meterCodes(r.map(x => x.rawValue)); if (c.length) return c; } catch(e){} }
+  const zx = await zxing().catch(() => null); if (!zx) return [];
+  const cv = decodeSource.cv || (decodeSource.cv = document.createElement("canvas")), sc = Math.min(1, 1600 / Math.max(w, h));
+  cv.width = Math.round(w * sc); cv.height = Math.round(h * sc);
+  const ctx = cv.getContext("2d", {willReadFrequently: true}); ctx.drawImage(src, 0, 0, cv.width, cv.height);
+  try { const r = await zx.readBarcodes(ctx.getImageData(0, 0, cv.width, cv.height), {formats: ["Code128"], tryHarder: true, maxNumberOfSymbols: 4}); return meterCodes(r.map(x => x.text)); }
+  catch(e){ return []; }
+}
+
+// ---------- result of one meter ----------
+function lookup(num){
+  const it = byNum.get(num);
+  if (it) return {kind: "in", it};
+  const near = L.items.filter(i => ham(i.n, num) === 1 || (i.alt || []).some(a => ham(a, num) === 1));
+  return near.length ? {kind: "near", near} : {kind: "out"};
+}
+async function resultHTML(num, res, prevV){
+  const crop = res.kind === "in" ? await rowCrop(res.it) : res.kind === "near" ? await rowCrop(res.near[0]) : "";
+  if (res.kind === "in" && prevV) return `<div class="res again"><div class="k">⚠️ بالكشف — انفحص قبل</div><div class="num">${num}</div>
+      ${res.it.s ? `<div class="num sub">${res.it.s} · ${subTxt(res.it.s)}</div>` : ""}
+      <div class="tx">فحصته الساعة ${hhmm(prevV)}</div>${crop ? `<img class="crop" src="${crop}" alt="">` : ""}</div>`;
+  if (res.kind === "in" && TARGET && num === TARGET) return `<div class="res hit"><div class="k">🎯 هذا هو العداد</div><div class="num">${num}</div>
+      ${res.it.s ? `<div class="num sub">${res.it.s} · ${subTxt(res.it.s)}</div>` : ""}<div class="acts"><button class="btn sm primary" data-endfind="1" type="button">تمام — خلص البحث</button></div></div>`;
+  if (res.kind === "in") return `<div class="res in"><div class="k">✅ موجود بالكشف${TARGET ? " — بس مش هو" : ""}</div><div class="num">${num}</div>
+      ${res.it.s ? `<div class="num sub">${res.it.s} · ${subTxt(res.it.s)}</div>` : ""}
+      ${res.it.r ? `<div class="tx">صفحة ${L.pages.findIndex(p => p.id === res.it.p) + 1} · سطر ${res.it.r}</div>` : ""}${crop ? `<img class="crop" src="${crop}" alt="">` : ""}
+      <div class="acts"><button class="btn sm" data-undo="${num}" type="button">مش هو — تراجع</button></div></div>`;
+  if (res.kind === "near") return `<div class="res near"><div class="k">🔶 قريب من رقم بالكشف</div><div class="num">${num}</div>
+      <div class="tx">بالكشف: <b dir="ltr">${res.near.map(i => i.n).join(" / ")}</b> — يمكن الكشف انقرأ غلط. قارن مع السطر:</div>${crop ? `<img class="crop" src="${crop}" alt="">` : ""}
+      <div class="acts"><button class="btn sm primary" data-same="${num}" data-to="${res.near[0].n}" type="button">هو نفسه ✓</button><button class="btn sm" data-not="1" type="button">لا، مش هو</button></div></div>`;
+  if (TARGET && num === TARGET) return `<div class="res hit"><div class="k">🎯 هذا هو العداد</div><div class="num">${num}</div><div class="acts"><button class="btn sm primary" data-endfind="1" type="button">تمام — خلص البحث</button></div></div>`;
+  return `<div class="res out"><div class="k">❌ مش بالكشف${TARGET ? " — ومش هو" : ""}</div><div class="num">${num}</div><div class="tx">كمّل على العداد اللي بعده</div></div>`;
+}
+// the result card's buttons (scanner and photo sheet)
+async function onResClick(e, box){
+  if (e.target.closest("[data-endfind]")){ TARGET = ""; $("#target").hidden = true; box.innerHTML = `<div class="shint">كمّل مسح العدادات</div>`; return; }
+  const u = e.target.closest("[data-undo]"), s = e.target.closest("[data-same]"), n = e.target.closest("[data-not]");
+  if (u){ const it = byNum.get(u.dataset.undo); if (it){ it.v = null; save(); render(); } box.innerHTML = `<div class="shint">انلغى — كمّل</div>`; }
+  if (s){ const it = byNum.get(s.dataset.to); if (it){ it.alt = [...new Set([it.n, ...(it.alt || [])])].filter(a => a !== s.dataset.same).slice(0, 3); it.n = s.dataset.same; it.u = false; it.v = Date.now(); save(); render();
+      box.innerHTML = await resultHTML(it.n, {kind: "in", it}, null); markSess(it.n, "in"); buzz(60); } }
+  if (n){ box.innerHTML = await resultHTML(n.closest(".res").querySelector(".num").textContent, {kind: "out"}); }
+}
+// one scan: marks the meter as checked and returns the card
+async function handle(num){
+  const res = lookup(num); let prev = null;
+  if (res.kind === "in"){ prev = res.it.v && Date.now() - res.it.v > 3 * 60e3 ? res.it.v : null; if (!res.it.v) res.it.v = Date.now(); save(); render(); }
+  buzz(TARGET && num === TARGET ? [120, 60, 120, 60, 300] : res.kind === "in" ? (prev ? [60, 60, 60, 60, 60] : 70) : res.kind === "near" ? [60, 90, 60] : 280);
+  return {res, html: await resultHTML(num, res, prev)};
+}
+
+// ---------- live scanner ----------
+let stream = null, scanning = false, lastNum = "", lastAt = 0, sessList = [];
+
+let TARGET = "";   // «دوّر عليه»: looking for one meter among a cabinet's meters
+function markSess(num, kind){ const s = sessList.find(x => x.n === num); if (s) s.k = kind; else sessList.push({n: num, k: kind}); drawSess();
+  try { sessionStorage.setItem("mapp.sess", JSON.stringify({at: Date.now(), list: sessList})); } catch(e){} }
+function drawSess(){ const n = sessList.filter(s => s.k === "in").length;
+  $("#sess").innerHTML = sessList.length ? `<span>هالخزانة: ${n} من الكشف</span>` + sessList.map(s => `<span class="${s.k}">${s.n.slice(-6)}</span>`).join("") : ""; }
+async function openScanner(){
+  if (!L.items.length) toast("الكشف فاضي — صوّر صفحات الكشف أول");
+  $("#scan").hidden = false; sessList = [];
+  try { const k = JSON.parse(sessionStorage.getItem("mapp.sess") || "null"); if (k && Date.now() - k.at < 20 * 60e3) sessList = k.list || []; } catch(e){}
+  drawSess();
+  const tg = $("#target"); tg.hidden = !TARGET;
+  if (TARGET){ const it = byNum.get(TARGET); tg.innerHTML = `🎯 دوّر على عداد <span class="num">${TARGET}</span>${it && it.s ? `<br><small>${subTxt(it.s)}</small>` : ""}`; } $("#scanRes").innerHTML = `<div class="shint">الباركود اللي فوق «No.» أو فوق رقم العداد</div>`;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: "environment"}, width: {ideal: 1920}, height: {ideal: 1080}}});
+  } catch(e){ closeScanner(); toast("ما قدرت أفتح الكاميرا — استعمل «صوّر عداد»"); return; }
+  const v = $("#vid"); v.srcObject = stream; await v.play().catch(() => {});
+  const tr = stream.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {};
+  $("#torchBtn").hidden = !caps.torch; $("#torchBtn").setAttribute("aria-pressed", "false");
+  try { if (caps.focusMode && caps.focusMode.includes("continuous")) await tr.applyConstraints({advanced: [{focusMode: "continuous"}]}); } catch(e){}
+  scanning = true; detector(); if (!BD) zxing().catch(() => {});
+  loop();
+}
+async function loop(){
+  const v = $("#vid");
+  while (scanning){
+    if (v.readyState >= 2 && v.videoWidth){
+      const codes = await decodeSource(v, v.videoWidth, v.videoHeight);
+      const num = codes.find(c => METER.test(c)) || codes[0];
+      if (num && scanning && !(num === lastNum && Date.now() - lastAt < 4000)){
+        lastNum = num; lastAt = Date.now();
+        const {res, html} = await handle(num);
+        $("#scanRes").innerHTML = html; markSess(num, res.kind === "in" ? "in" : res.kind === "near" ? "near" : "out");
+        const g = $("#guide"); g.className = "guide " + (res.kind === "out" ? "miss" : "hit"); setTimeout(() => g.className = "guide", 900);
+      } else if (num === lastNum) lastAt = Date.now();
+    }
+    await new Promise(r => setTimeout(r, BD ? 120 : 60));
+  }
+}
+function closeScanner(){
+  scanning = false; lastNum = "";
+  if (stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
+  $("#vid").srcObject = null; $("#scan").hidden = true; render();
+}
+$("#scanBtn").onclick = openScanner;
+$("#scanClose").onclick = () => { try { sessionStorage.removeItem("mapp.sess"); } catch(e){} TARGET = ""; closeScanner(); };
+$("#scanRes").onclick = e => onResClick(e, $("#scanRes"));
+$("#torchBtn").onclick = async () => { const b = $("#torchBtn"), on = b.getAttribute("aria-pressed") !== "true";
+  try { await stream.getVideoTracks()[0].applyConstraints({advanced: [{torch: on}]}); b.setAttribute("aria-pressed", on); } catch(e){ toast("الفلاش مش متاح"); } };
+document.addEventListener("visibilitychange", () => { if (document.hidden && scanning) closeScanner(); });
+
+// ---------- photo of a meter (fallback): barcode, else the printed number ----------
+$("#photoBtn").onclick = () => $("#meterIn").click();
+$("#meterIn").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  const d = sheet(`<h3>فحص العداد ${X}</h3><p class="hint" id="mMsg">جاري القراءة…</p><div id="mRes"></div>`);
+  let bmp; try { bmp = await createImageBitmap(f, {imageOrientation: "from-image"}); } catch(e2){ bmp = await createImageBitmap(f); }
+  let codes = await decodeSource(bmp, bmp.width, bmp.height);
+  if (!codes.some(c => METER.test(c))){
+    // no barcode: read the number printed under it
+    try { await loadReader(); const {g, W, H} = await grayOf(bmp, 1600);
+      const got = DigitReader.readPaper(g, W, H, {style: "paper"}).concat(DigitReader.readPaper(g, W, H, {style: "paper", hmax: 2.4}))
+        .map(r => r.text.replace(/\D/g, "")).filter(t => METER.test(t));
+      codes = codes.concat(got); } catch(e3){}
+  }
+  codes = [...new Set(codes)].filter(c => METER.test(c));
+  const msg = d.querySelector("#mMsg");
+  if (!codes.length){ msg.textContent = "ما قدرت أقرأ رقم العداد من الصورة — قرّب على الباركود ورقمه، أو اكتب الرقم."; return; }
+  msg.textContent = codes.length > 1 ? "لقيت أكثر من رقم بالصورة:" : "";
+  let html = ""; for (const c of codes) html += (await handle(c)).html;
+  const box = d.querySelector("#mRes"); box.innerHTML = html; box.onclick = ev => onResClick(ev, box);
+};
+// typed number
+$("#typeBtn").onclick = () => {
+  const d = sheet(`<h3>اكتب رقم العداد ${X}</h3><div class="rv"><input type="text" id="tNum" inputmode="numeric" placeholder="2024…" autofocus><button class="btn primary" id="tGo" type="button">افحص</button></div><div id="tRes" style="margin-top:12px"></div>`);
+  const go = async () => { const v = toLatin(d.querySelector("#tNum").value).replace(/\D/g, ""); if (!/^\d{7,12}$/.test(v)) return toast("اكتب الرقم كامل");
+    const box = d.querySelector("#tRes"); box.innerHTML = (await handle(v)).html; box.onclick = ev => onResClick(ev, box); };
+  d.querySelector("#tGo").onclick = go; d.querySelector("#tNum").onkeydown = e => { if (e.key === "Enter") go(); };
+  setTimeout(() => d.querySelector("#tNum").focus(), 50);
+};
+
+// ---------- start ----------
+(async () => {
+  try { const s = await DB.get("list"); if (s && Array.isArray(s.items)) L = s; } catch(e){ toast("ما قدرت أفتح التخزين"); }
+  index(); render();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  // a list file (Excel / PDF) shared to this app from WhatsApp
+  if (new URLSearchParams(location.search).has("shared")){
+    history.replaceState(null, "", "./");
+    try { const c = await caches.open("mapp-share"), r = await c.match("shared");
+      if (r){ const name = decodeURIComponent(r.headers.get("x-name") || "list"), f = new File([await r.blob()], name, {type: r.headers.get("content-type") || ""});
+        await c.delete("shared"); importFile(f); } else toast("ما وصل الملف — جرّب تشاركه مرة تانية"); } catch(e){ toast("ما وصل الملف"); }
+  }
+})();
+</script>
+</body>
+</html>
