@@ -1857,7 +1857,7 @@ function checkAccount(){
     toast("حسابك موقوف — التطبيق لم يعد متاحاً على هذا الهاتف");
   }).catch(() => {});
 }
-const APP_VERSION = 59;
+const APP_VERSION = 60;
 if ("serviceWorker" in navigator){
   const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded){ reloaded = true; location.reload(); } });

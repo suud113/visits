@@ -612,6 +612,7 @@ function reviewPage(d, rows, blob, W, H, moreAfter){
   return new Promise(resolve => {
     const url = URL.createObjectURL(blob), uns = rows.filter(r => r.u), nS = rows.filter(r => r.s).length;
     d.innerHTML = `<h3>قرأت ${rows.length} رقم عداد ${X}</h3>
+      ${rows.length < 15 ? `<div class="note warn" style="margin-top:0">قرأت أرقام قليلة. إذا الصفحة فيها أكثر، صوّرها من جديد: قرّب لحد ما الجدول يعبّي الشاشة، والإضاءة منيحة، وبدون ظل.</div>` : ""}
       ${nS ? `<div class="note ok" style="margin-top:0">${nS} منهم مربوطين برقم الاشتراك (المربع الأزرق)</div>` : LINK_PHOTOS ? `<div class="note warn" style="margin-top:0">ما لقيت عمود «رقم الاشتراك من 10» بهالصورة — العدادات بتنضاف بدون ربط.</div>` : `<div class="note warn" style="margin-top:0">من الصورة بآخذ أرقام العدادات بس. ربطها بأرقام الاشتراك بيصير من ملف (Excel أو PDF)، أو بتكتبه لعداد معيّن من الكشف.</div>`}
       <p class="hint">كل رقم انقرأ عليه مربع <b style="color:#2B7A4F">أخضر</b> (أو <b style="color:#C98A00">أصفر</b> إذا مش أكيد). <b>أي سطر بلا مربع ما انقرأ</b> — أضفه تحت.</p>
       <div class="pageimg"><img src="${url}" alt=""><canvas id="ov"></canvas></div>

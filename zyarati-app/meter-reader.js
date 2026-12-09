@@ -416,9 +416,9 @@
   }
   // a photographed list page: finds the page's orientation (a landscape list is often shot sideways), then reads
   // it at several sizes; returns every number box (0..1 of the turned page) for the caller to vote on
-  function turnedGray(bmp, rot, maxSide) {
+  function turnedGray(bmp, rot, maxSide, up) {
     const sw = bmp.width, sh = bmp.height, side = rot % 180 !== 0;
-    const rw = side ? sh : sw, rh = side ? sw : sh, sc = Math.min(1, maxSide / Math.max(rw, rh));
+    const rw = side ? sh : sw, rh = side ? sw : sh, sc = Math.min(up ? 1.6 : 1, maxSide / Math.max(rw, rh));
     const W = Math.round(rw * sc), H = Math.round(rh * sc);
     const cv = (typeof OffscreenCanvas !== "undefined") ? new OffscreenCanvas(W, H) : Object.assign(document.createElement("canvas"), { width: W, height: H });
     const ctx = cv.getContext("2d", { willReadFrequently: true });
@@ -433,20 +433,24 @@
     let rot = opt.rot;
     if (rot === undefined || rot === null) {
       let best = -1;
-      // the right way up gives many long numbers; sideways or upside down gives few
-      for (const t of [0, 90, 270, 180]) {
+      // the right way up gives real numbers (meters, mobiles, subscriber numbers); a page read upside down
+      // also gives long digit strings, but reversed ones that are none of these — so only real ones count
+      const real = d => METER_RX.test(d) || /^07[789]\d{7}$/.test(d) || /^(00\d|0[1-6]\d|[1-3]\d\d)\d{7}$/.test(d);
+      for (const t of [0, 270, 90, 180]) {
         const { g, W, H } = turnedGray(bmp, t, 1800);
-        const n = readPaper(g, W, H, { style }).filter(x => x.conf > 0.8 && /^\d{7,12}$/.test(x.text.replace(/[^\d]/g, ""))).length;
+        const n = readPaper(g, W, H, { style }).filter(x => x.conf > 0.8 && real(x.text.replace(/[^\d]/g, ""))).length;
         if (n > best) { best = n; rot = t; }
         onProg && onProg(0.04); await tick();
-        if (n >= 20) break;
+        if (n >= 15) break;
       }
     }
-    const passes = opt.passes || [[1600, {}], [1600, { hmax: 2.4 }], [2200, {}], [2200, { hmax: 2.4 }], [2800, { hmax: 2.4 }], [1300, { hmax: 2.4 }]];
+    // a small photo of a wide page (tiny digits) is also read enlarged
+    const passes = opt.passes || [[1600, {}], [1600, { hmax: 2.4 }], [2200, {}], [2200, { hmax: 2.4 }], [2800, { hmax: 2.4 }], [1300, { hmax: 2.4 }], [3200, { hmax: 2.4, up: true }]];
     const cands = [], done = new Set();
     for (let k = 0; k < passes.length; k++) {
       const [ms, o] = passes[k];
-      const { g, W, H } = turnedGray(bmp, rot, ms);
+      if (o.up && Math.max(bmp.width, bmp.height) >= 2600) { onProg && onProg((k + 1) / passes.length); continue; }   // a big photo needs no enlarging
+      const { g, W, H } = turnedGray(bmp, rot, ms, o.up);
       const key = W + "x" + H + ":" + (o.hmax || 0) + ":" + (o.mult || 1);
       if (done.has(key)) { onProg && onProg((k + 1) / passes.length); continue; }   // small photo: same pixels as a pass already done
       done.add(key);
