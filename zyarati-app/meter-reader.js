@@ -395,7 +395,12 @@
   function readPaper(g, W, H, opt) {
     opt = opt || {};
     NET = NETS[opt.style || "en"] || NET;
-    let m = binarize(g, W, H);
+    // paper photos: ink is often lighter than on a screen (grey print, dim light), so the darkness limit
+    // follows the page: a bit above its darkest tenth
+    let dark = 80;
+    if (opt.adapt !== false) { const smp = []; for (let i = 0; i < g.length; i += 97) smp.push(g[i]); smp.sort((a, b) => a - b);
+      dark = Math.max(80, Math.min(150, smp[Math.floor(smp.length * 0.04)] + 55)); }
+    let m = binarize(g, W, H, { darkMax: dark });
     const th0 = estimateH(components(m, W, H).comps), th = th0 * (opt.mult || 1);
     const L = Math.max(9, Math.round((opt.runK || 1.5) * th0)), hl = openLine(m, W, H, L, true);
     for (let i = 0; i < W * H; i++) if (hl[i]) m[i] = 0;
@@ -409,6 +414,48 @@
     }
     return out;
   }
-  root.DigitReader = { readPaper, load, readImage, readAll, readAuto, combine, grayFromBlob, setNet, resetScript, style: () => PREF };
+  // a photographed list page: finds the page's orientation (a landscape list is often shot sideways), then reads
+  // it at several sizes; returns every number box (0..1 of the turned page) for the caller to vote on
+  function turnedGray(bmp, rot, maxSide) {
+    const sw = bmp.width, sh = bmp.height, side = rot % 180 !== 0;
+    const rw = side ? sh : sw, rh = side ? sw : sh, sc = Math.min(1, maxSide / Math.max(rw, rh));
+    const W = Math.round(rw * sc), H = Math.round(rh * sc);
+    const cv = (typeof OffscreenCanvas !== "undefined") ? new OffscreenCanvas(W, H) : Object.assign(document.createElement("canvas"), { width: W, height: H });
+    const ctx = cv.getContext("2d", { willReadFrequently: true });
+    ctx.translate(W / 2, H / 2); ctx.rotate(rot * Math.PI / 180); ctx.drawImage(bmp, -sw * sc / 2, -sh * sc / 2, sw * sc, sh * sc);
+    const d = ctx.getImageData(0, 0, W, H).data, g = new Float32Array(W * H);
+    for (let i = 0, j = 0; i < g.length; i++, j += 4) g[i] = Math.round(0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2]);
+    return { g, W, H, native: sc >= 1 };
+  }
+  const METER_RX = /^20[0-3]\d{7}$/;
+  async function scanList(bmp, opt, onProg) {
+    opt = opt || {}; const style = opt.style || "paper", tick = () => new Promise(r => setTimeout(r, 0));
+    let rot = opt.rot;
+    if (rot === undefined || rot === null) {
+      let best = -1;
+      // the right way up gives many long numbers; sideways or upside down gives few
+      for (const t of [0, 90, 270, 180]) {
+        const { g, W, H } = turnedGray(bmp, t, 1800);
+        const n = readPaper(g, W, H, { style }).filter(x => x.conf > 0.8 && /^\d{7,12}$/.test(x.text.replace(/[^\d]/g, ""))).length;
+        if (n > best) { best = n; rot = t; }
+        onProg && onProg(0.04); await tick();
+        if (n >= 20) break;
+      }
+    }
+    const passes = opt.passes || [[1600, {}], [1600, { hmax: 2.4 }], [2200, {}], [2200, { hmax: 2.4 }], [2800, { hmax: 2.4 }], [1300, { hmax: 2.4 }]];
+    const cands = [], done = new Set();
+    for (let k = 0; k < passes.length; k++) {
+      const [ms, o] = passes[k];
+      const { g, W, H } = turnedGray(bmp, rot, ms);
+      const key = W + "x" + H + ":" + (o.hmax || 0) + ":" + (o.mult || 1);
+      if (done.has(key)) { onProg && onProg((k + 1) / passes.length); continue; }   // small photo: same pixels as a pass already done
+      done.add(key);
+      for (const x of readPaper(g, W, H, Object.assign({ style }, o)))
+        cands.push({ t: x.text, conf: x.conf, x: x.box[0] / W, y: x.box[1] / H, w: x.box[2] / W, h: x.box[3] / H });
+      onProg && onProg((k + 1) / passes.length); await tick();
+    }
+    return { rot, cands };
+  }
+  root.DigitReader = { scanList, turnedGray, readPaper, load, readImage, readAll, readAuto, combine, grayFromBlob, setNet, resetScript, style: () => PREF };
   root.VisitReader = { readAll, binarize, components, estimateH, dropLines, wordBoxes, setNet, netRead, cropNorm, readGray, readBest, readAuto, resetScript, script: () => PREF, grayFromBlob, combine, pick, mergePhones, roundEven };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -40,7 +40,15 @@
             "application/zip",
             "application/x-zip-compressed",
             "application/octet-stream",
-            ".zip"
+            ".zip",
+            "application/pdf",
+            ".pdf",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            ".xlsx",
+            "application/vnd.ms-excel",
+            ".xls",
+            "text/csv",
+            ".csv"
           ]
         }
       ]

@@ -1,8 +1,8 @@
-const CACHE = "visits-v58";
+const CACHE = "visits-v59";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "exceljs.min.js",
                "wa-import.js", "reader.js", "reader-model.json", "reader-model-en.json",
                "plex-400.woff2", "plex-600.woff2", "plex-700.woff2", "icon-maskable-512.png",
-               "read-worker.js", "meters.html", "meter-reader.js", "model-paper.json", "zxing-reader.js", "zxing_reader.wasm"];
+               "read-worker.js", "meters.html", "meter-reader.js", "meter-worker.js", "model-paper.json", "zxing-reader.js", "zxing_reader.wasm"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== "share-inbox").map(k => caches.delete(k))))); self.clients.claim(); });
 // Network first, revalidating with the server (skips the browser's 10-minute HTTP cache) so updates show
