@@ -1,5 +1,5 @@
 /* كشف العدادات — works offline; every update shows on the next open */
-const CACHE = "mapp-v1";
+const CACHE = "mapp-v2";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png",
                "plex-400.woff2", "plex-600.woff2", "plex-700.woff2",
                "meter-reader.js", "meter-worker.js", "model-paper.json", "zxing-reader.js", "zxing_reader.wasm"];

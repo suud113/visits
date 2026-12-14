@@ -740,6 +740,40 @@ function markSess(num, kind){ const s = sessList.find(x => x.n === num); if (s) 
   try { sessionStorage.setItem("meters.sess", JSON.stringify({at: Date.now(), list: sessList})); } catch(e){} }
 function drawSess(){ const n = sessList.filter(s => s.k === "in").length;
   $("#sess").innerHTML = sessList.length ? `<span>هالخزانة: ${n} من الكشف</span>` + sessList.map(s => `<span class="${s.k}">${s.n.slice(-6)}</span>`).join("") : ""; }
+// ---------- camera with flash ----------
+// Phones have several back cameras (main, wide, macro, depth); only the main one has the flash, and
+// "the back camera" can open another. Chrome on Android also shows the flash only after a photo check.
+const CAMKEY = "meters.cam";
+const openCam = id => navigator.mediaDevices.getUserMedia({audio: false, video: id
+  ? {deviceId: {exact: id}, width: {ideal: 1920}, height: {ideal: 1080}}
+  : {facingMode: {ideal: "environment"}, width: {ideal: 1920}, height: {ideal: 1080}}});
+async function torchReady(tr){
+  if (!tr) return false;
+  const has = () => { try { return !!(tr.getCapabilities && tr.getCapabilities().torch); } catch(e){ return false; } };
+  if (has()) return true;
+  if (typeof ImageCapture !== "undefined"){ try { await new ImageCapture(tr).getPhotoCapabilities(); } catch(e){} }
+  if (has()) return true;
+  await new Promise(r => setTimeout(r, 400));
+  return has();
+}
+async function findTorchCam(v){
+  let devs = [];
+  try { devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput" && /back|rear|environment|خلف/i.test(d.label)); } catch(e){}
+  const cur = stream && stream.getVideoTracks()[0].getSettings ? stream.getVideoTracks()[0].getSettings().deviceId : "";
+  devs.sort((a, b) => (/camera2 0\b/.test(b.label) ? 1 : 0) - (/camera2 0\b/.test(a.label) ? 1 : 0));   // "camera2 0, facing back" = main camera
+  for (const d of devs){
+    if (d.deviceId === cur || !scanning) continue;
+    let s2; try { s2 = await openCam(d.deviceId); } catch(e){ continue; }
+    if (!scanning){ s2.getTracks().forEach(t => t.stop()); return; }
+    if (await torchReady(s2.getVideoTracks()[0])){
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      stream = s2; v.srcObject = s2; await v.play().catch(() => {});
+      localStorage.setItem(CAMKEY, d.deviceId); return;
+    }
+    s2.getTracks().forEach(t => t.stop());
+  }
+  if (cur) localStorage.setItem(CAMKEY, cur);   // none has a flash the browser can use: keep this one
+}
 async function openScanner(){
   if (!L.items.length) toast("الكشف فاضي — صوّر صفحات الكشف أول");
   $("#scan").hidden = false; sessList = [];
@@ -747,15 +781,17 @@ async function openScanner(){
   drawSess();
   const tg = $("#target"); tg.hidden = !TARGET;
   if (TARGET){ const it = byNum.get(TARGET); tg.innerHTML = `🎯 دوّر على عداد <span class="num">${TARGET}</span>${it && it.s ? `<br><small>${subTxt(it.s)}</small>` : ""}`; } $("#scanRes").innerHTML = `<div class="shint">الباركود اللي فوق «No.» أو فوق رقم العداد</div>`;
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: "environment"}, width: {ideal: 1920}, height: {ideal: 1080}}});
-  } catch(e){ closeScanner(); toast("ما قدرت أفتح الكاميرا — استعمل «صوّر عداد»"); return; }
-  const v = $("#vid"); v.srcObject = stream; await v.play().catch(() => {});
-  const tr = stream.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {};
-  $("#torchBtn").hidden = !caps.torch; $("#torchBtn").setAttribute("aria-pressed", "false");
-  try { if (caps.focusMode && caps.focusMode.includes("continuous")) await tr.applyConstraints({advanced: [{focusMode: "continuous"}]}); } catch(e){}
+  const v = $("#vid"), saved = localStorage.getItem(CAMKEY);
+  try { stream = await openCam(saved); }
+  catch(e){ if (saved) localStorage.removeItem(CAMKEY); try { stream = await openCam(null); } catch(e2){ closeScanner(); toast("ما قدرت أفتح الكاميرا — استعمل «صوّر عداد»"); return; } }
+  v.srcObject = stream; await v.play().catch(() => {});
+  $("#torchBtn").hidden = false; $("#torchBtn").setAttribute("aria-pressed", "false");
   scanning = true; detector(); if (!BD) zxing().catch(() => {});
   loop();
+  // the flash: find the back camera that has it (once; it is remembered)
+  if (!saved && !(await torchReady(stream.getVideoTracks()[0]))) await findTorchCam(v);
+  const tr = stream && stream.getVideoTracks()[0], caps = tr && tr.getCapabilities ? tr.getCapabilities() : {};
+  try { if (caps.focusMode && caps.focusMode.includes("continuous")) await tr.applyConstraints({advanced: [{focusMode: "continuous"}]}); } catch(e){}
 }
 async function loop(){
   const v = $("#vid");
@@ -782,7 +818,11 @@ $("#scanBtn").onclick = openScanner;
 $("#scanClose").onclick = () => { try { sessionStorage.removeItem("meters.sess"); } catch(e){} closeScanner(); };
 $("#scanRes").onclick = e => onResClick(e, $("#scanRes"));
 $("#torchBtn").onclick = async () => { const b = $("#torchBtn"), on = b.getAttribute("aria-pressed") !== "true";
-  try { await stream.getVideoTracks()[0].applyConstraints({advanced: [{torch: on}]}); b.setAttribute("aria-pressed", on); } catch(e){ toast("الفلاش مش متاح"); } };
+  const tr = stream && stream.getVideoTracks()[0]; if (!tr) return;
+  await torchReady(tr);
+  try { await tr.applyConstraints({advanced: [{torch: on}]}); b.setAttribute("aria-pressed", on); }
+  catch(e){ try { await tr.applyConstraints({torch: on}); b.setAttribute("aria-pressed", on); }
+    catch(e2){ toast("هالتلفون ما بيسمح بالفلاش من المسح المباشر — استعمل «صوّر عداد» وشغّل فلاش الكاميرا", 4500); } } };
 document.addEventListener("visibilitychange", () => { if (document.hidden && scanning) closeScanner(); });
 
 // ---------- photo of a meter (fallback): barcode, else the printed number ----------
