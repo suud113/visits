@@ -745,7 +745,7 @@ function drawSess(){ const n = sessList.filter(s => s.k === "in").length;
 // ---------- camera with flash ----------
 // Phones have several back cameras (main, wide, macro, depth); only the main one has the flash, and
 // "the back camera" can open another. Chrome on Android also shows the flash only after a photo check.
-const CAMKEY = "mapp.cam";
+const CAMKEY = "mapp.cam2";   // (the first version saved a camera without the flash)
 const openCam = id => navigator.mediaDevices.getUserMedia({audio: false, video: id
   ? {deviceId: {exact: id}, width: {ideal: 1920}, height: {ideal: 1080}}
   : {facingMode: {ideal: "environment"}, width: {ideal: 1920}, height: {ideal: 1080}}});
@@ -762,19 +762,21 @@ async function findTorchCam(v){
   let devs = [];
   try { devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput" && /back|rear|environment|خلف/i.test(d.label)); } catch(e){}
   const cur = stream && stream.getVideoTracks()[0].getSettings ? stream.getVideoTracks()[0].getSettings().deviceId : "";
+  devs = devs.filter(d => d.deviceId !== cur);
+  if (!devs.length){ if (cur) localStorage.setItem(CAMKEY, cur); return; }
   devs.sort((a, b) => (/camera2 0\b/.test(b.label) ? 1 : 0) - (/camera2 0\b/.test(a.label) ? 1 : 0));   // "camera2 0, facing back" = main camera
+  // a phone opens one camera at a time: the current one is closed before trying the next
+  if (stream) stream.getTracks().forEach(t => t.stop());
   for (const d of devs){
-    if (d.deviceId === cur || !scanning) continue;
+    if (!scanning) return;
     let s2; try { s2 = await openCam(d.deviceId); } catch(e){ continue; }
     if (!scanning){ s2.getTracks().forEach(t => t.stop()); return; }
-    if (await torchReady(s2.getVideoTracks()[0])){
-      if (stream) stream.getTracks().forEach(t => t.stop());
-      stream = s2; v.srcObject = s2; await v.play().catch(() => {});
-      localStorage.setItem(CAMKEY, d.deviceId); return;
-    }
+    stream = s2; v.srcObject = s2; await v.play().catch(() => {});
+    if (await torchReady(s2.getVideoTracks()[0])){ localStorage.setItem(CAMKEY, d.deviceId); return; }
     s2.getTracks().forEach(t => t.stop());
   }
-  if (cur) localStorage.setItem(CAMKEY, cur);   // none has a flash the browser can use: keep this one
+  // none has a flash the browser can use: back to the first camera, and don't search again
+  try { stream = await openCam(cur || null); v.srcObject = stream; await v.play().catch(() => {}); if (cur) localStorage.setItem(CAMKEY, cur); } catch(e){}
 }
 async function openScanner(){
   if (!L.items.length) toast("الكشف فاضي — صوّر صفحات الكشف أول");
@@ -791,7 +793,7 @@ async function openScanner(){
   scanning = true; detector(); if (!BD) zxing().catch(() => {});
   loop();
   // the flash: find the back camera that has it (once; it is remembered)
-  if (!saved && !(await torchReady(stream.getVideoTracks()[0]))) await findTorchCam(v);
+  if (!saved){ if (await torchReady(stream.getVideoTracks()[0])){ const id = stream.getVideoTracks()[0].getSettings().deviceId; if (id) localStorage.setItem(CAMKEY, id); } else await findTorchCam(v); }
   const tr = stream && stream.getVideoTracks()[0], caps = tr && tr.getCapabilities ? tr.getCapabilities() : {};
   try { if (caps.focusMode && caps.focusMode.includes("continuous")) await tr.applyConstraints({advanced: [{focusMode: "continuous"}]}); } catch(e){}
 }
