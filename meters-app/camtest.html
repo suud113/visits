@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فحص الكاميرا والفلاش</title>
+<style>
+  body{font-family:system-ui,"Segoe UI",Tahoma,sans-serif;margin:0;background:#F3F1EC;color:#131A26}
+  main{max-width:640px;margin:0 auto;padding:16px}
+  h1{font-size:20px;margin:0 0 6px}
+  p{margin:6px 0;color:#545B66}
+  button{font:inherit;font-weight:600;min-height:52px;width:100%;border-radius:14px;border:0;background:#16263F;color:#fff;margin-top:10px}
+  video{width:100%;max-height:220px;object-fit:cover;border-radius:12px;background:#000;margin-top:10px}
+  .cam{background:#fff;border:1px solid #E6E1D8;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px}
+  .cam b{font-size:15px}
+  .ok{color:#1F7A45;font-weight:700}.no{color:#B42318;font-weight:700}
+  pre{white-space:pre-wrap;direction:ltr;text-align:left;font-size:12px;background:#fff;border:1px solid #E6E1D8;border-radius:12px;padding:10px;margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+  <h1>فحص الكاميرا والفلاش</h1>
+  <p>اضغط «ابدأ»، واسمح للكاميرا. الصفحة بتجرّب الفلاش على كل كاميرا خلفية، ثانيتين لكل وحدة. راقب الفلاش، وبالآخر صوّر الشاشة وابعتها.</p>
+  <button id="go" type="button">ابدأ</button>
+  <video id="v" playsinline muted></video>
+  <div id="out"></div>
+  <pre id="log"></pre>
+</main>
+<script>
+const $ = s => document.querySelector(s), log = [];
+const add = t => { log.push(t); $("#log").textContent = log.join("\n"); };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+$("#go").onclick = async () => {
+  $("#go").disabled = true; $("#out").innerHTML = ""; log.length = 0;
+  add("UA: " + navigator.userAgent);
+  add("ImageCapture: " + (typeof ImageCapture !== "undefined"));
+  let first;
+  try { first = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: "environment"}}}); }
+  catch(e){ add("getUserMedia error: " + e.name + " " + e.message); $("#go").disabled = false; return; }
+  const def = first.getVideoTracks()[0];
+  add("default back camera: " + def.label + " | id " + (def.getSettings().deviceId || "").slice(0, 8));
+  first.getTracks().forEach(t => t.stop());
+  const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
+  add("cameras: " + devs.length);
+  for (const d of devs){
+    const box = document.createElement("div"); box.className = "cam"; $("#out").append(box);
+    box.innerHTML = `<b>${d.label || "(بدون اسم)"}</b><br>جاري الفحص…`;
+    let s;
+    try { s = await navigator.mediaDevices.getUserMedia({video: {deviceId: {exact: d.deviceId}, width: {ideal: 1920}, height: {ideal: 1080}}}); }
+    catch(e){ box.innerHTML = `<b>${d.label}</b><br><span class="no">ما انفتحت: ${e.name}</span>`; add(d.label + " → open error " + e.name); continue; }
+    const tr = s.getVideoTracks()[0]; $("#v").srcObject = s; await $("#v").play().catch(() => {}); await wait(600);
+    let caps = {}; try { caps = tr.getCapabilities ? tr.getCapabilities() : {}; } catch(e){}
+    const torch0 = !!caps.torch;
+    let fill = "-";
+    if (typeof ImageCapture !== "undefined"){ try { const pc = await new ImageCapture(tr).getPhotoCapabilities(); fill = (pc.fillLightMode || []).join(","); } catch(e){ fill = "err " + e.name; } }
+    try { caps = tr.getCapabilities ? tr.getCapabilities() : {}; } catch(e){}
+    const torch1 = !!caps.torch;
+    let r1 = "", r2 = "", st = "";
+    try { await tr.applyConstraints({advanced: [{torch: true}]}); r1 = "ok"; } catch(e){ r1 = e.name; }
+    await wait(300); try { st = String(tr.getSettings().torch); } catch(e){ st = "?"; }
+    if (st !== "true"){ try { await tr.applyConstraints({torch: true}); r2 = "ok"; } catch(e){ r2 = e.name; } await wait(300); try { st = String(tr.getSettings().torch); } catch(e){} }
+    await wait(1500);
+    try { await tr.applyConstraints({advanced: [{torch: false}]}); } catch(e){}
+    const set = tr.getSettings();
+    box.innerHTML = `<b>${d.label}</b><br>فلاش بالمواصفات: ${torch1 ? '<span class="ok">موجود</span>' : '<span class="no">مش موجود</span>'} · الفلاش اشتغل: ${st === "true" ? '<span class="ok">آه</span>' : '<span class="no">لأ</span>'}<br><small>${set.width}x${set.height} · fill: ${fill}</small>`;
+    add(`${d.label} | id ${d.deviceId.slice(0, 8)} | torch caps before/after: ${torch0}/${torch1} | fillLight: ${fill} | apply adv: ${r1} plain: ${r2} | settings.torch: ${st} | ${set.width}x${set.height} | facing ${set.facingMode || "-"}`);
+    s.getTracks().forEach(t => t.stop());
+    await wait(300);
+  }
+  $("#v").srcObject = null; add("done"); $("#go").disabled = false;
+};
+</script>
+</body>
+</html>
